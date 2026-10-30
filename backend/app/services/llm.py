@@ -5,11 +5,14 @@ The upstream error text is never shown to users.
 """
 
 import time
+from collections.abc import Iterator
 from dataclasses import dataclass
 from functools import lru_cache
+from typing import cast
 
 import openai
 from openai import OpenAI
+from openai.types.chat import ChatCompletionMessageParam
 
 from app.config import get_settings
 
@@ -47,6 +50,15 @@ class ChatResult:
     usage: Usage
     model: str
     latency_ms: int
+
+
+@dataclass(frozen=True)
+class StreamChunk:
+    """One piece of a streamed reply. Text chunks come first; usage and finish_reason arrive near the end."""
+
+    text: str = ""
+    usage: Usage | None = None
+    finish_reason: str | None = None
 
 
 def _translate(exc: openai.OpenAIError) -> LLMError:
@@ -87,6 +99,32 @@ class LLMService:
             model=response.model or self.model,
             latency_ms=latency_ms,
         )
+
+    def stream_chat(self, messages: list[dict[str, str]], temperature: float = 0.2) -> Iterator[StreamChunk]:
+        """Yield the reply as it is generated. Raises LLMError subclasses before or during iteration."""
+        try:
+            stream = self.client.chat.completions.create(
+                model=self.model,
+                messages=cast("list[ChatCompletionMessageParam]", messages),
+                temperature=temperature,
+                stream=True,
+                stream_options={"include_usage": True},
+            )
+        except openai.OpenAIError as exc:
+            raise _translate(exc) from exc
+        try:
+            for chunk in stream:
+                if chunk.usage is not None:
+                    yield StreamChunk(
+                        usage=Usage(chunk.usage.prompt_tokens, chunk.usage.completion_tokens, chunk.usage.total_tokens)
+                    )
+                if chunk.choices:
+                    choice = chunk.choices[0]
+                    yield StreamChunk(text=choice.delta.content or "", finish_reason=choice.finish_reason)
+        except openai.OpenAIError as exc:
+            raise _translate(exc) from exc
+        finally:
+            stream.close()  # stops the upstream generation if our client disconnects
 
 
 @lru_cache
