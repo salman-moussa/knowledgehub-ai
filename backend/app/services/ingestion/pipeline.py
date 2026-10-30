@@ -89,11 +89,10 @@ def embed_document_chunks(db: Session, document_id: UUID, *,
     if not rows:
         return 0
     vectors = embed([r.content for r in rows])
-    # TODO(lab-04): one executemany UPDATE:
-    #   db.execute(text("UPDATE chunks SET embedding = CAST(:emb AS vector) WHERE id = :id"),
-    #              [{"id": ..., "emb": to_pgvector(...)} for each row and vector,
-    #               paired with zip(..., strict=True)])
-    raise NotImplementedError
+    db.execute(
+        text("UPDATE chunks SET embedding = CAST(:emb AS vector) WHERE id = :id"),
+        [{"id": r.id, "emb": to_pgvector(v)} for r, v in zip(rows, vectors, strict=True)],
+    )
     return len(rows)
 
 
