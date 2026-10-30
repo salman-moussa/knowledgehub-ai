@@ -8,6 +8,12 @@ dependencies = [
     "uvicorn[standard]>=0.30",
     "pydantic-settings>=2.6",
     "openai>=1.60",
+    "pymupdf>=1.28,<2",
+    "python-docx>=1.2.0",
+    "tiktoken>=0.14.0",
+    "sqlalchemy>=2.1.6",
+    "psycopg[binary]>=3.3.6",
+    "alembic>=1.20.1",
 ]
 
 [dependency-groups]
@@ -21,6 +27,7 @@ dev = [
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+markers = ["db: needs PostgreSQL (docker compose up -d db); uses a separate test database"]
 
 [tool.ruff]
 line-length = 120
@@ -28,6 +35,9 @@ target-version = "py314"
 
 [tool.ruff.lint]
 select = ["E", "F", "I"]
+
+[tool.ruff.lint.isort]
+known-third-party = ["alembic"]  # not the local alembic/ migrations folder
 
 [tool.mypy]
 python_version = "3.14"
