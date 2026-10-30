@@ -26,20 +26,24 @@ export interface SSEMessage {
  */
 export function parseSSE(buffer: string): { messages: SSEMessage[]; rest: string } {
   const normalized = buffer.replace(/\r\n/g, "\n");
+  const blocks = normalized.split("\n\n");
+  const rest = blocks.pop() ?? "";
   const messages: SSEMessage[] = [];
-
-  // TODO(lab-02) 1. Split `normalized` into blocks on "\n\n".
-  //                 The LAST piece is not finished yet: it becomes `rest`.
-  // TODO(lab-02) 2. For each finished block, read it line by line:
-  //                 - skip empty lines and comment lines (they start with ":")
-  //                 - split the line at the FIRST ":" into field and value
-  //                 - remove one leading space from the value, if present
-  //                 - field "event" sets the event name (default "message")
-  //                 - field "data" adds the value to a list of data lines
-  // TODO(lab-02) 3. If the block had at least one data line, push
-  //                 { event, data: dataLines.join("\n") } onto `messages`.
-
-  return { messages, rest: normalized };
+  for (const block of blocks) {
+    let event = "message";
+    const dataLines: string[] = [];
+    for (const line of block.split("\n")) {
+      if (line === "" || line.startsWith(":")) continue;
+      const colon = line.indexOf(":");
+      const field = colon === -1 ? line : line.slice(0, colon);
+      let value = colon === -1 ? "" : line.slice(colon + 1);
+      if (value.startsWith(" ")) value = value.slice(1);
+      if (field === "event") event = value;
+      else if (field === "data") dataLines.push(value);
+    }
+    if (dataLines.length > 0) messages.push({ event, data: dataLines.join("\n") });
+  }
+  return { messages, rest };
 }
 
 const KNOWN_EVENTS = new Set(["token", "done", "error"]);
@@ -81,12 +85,22 @@ export async function* streamChat(messages: ApiMessage[], signal: AbortSignal): 
   const decoder = new TextDecoder();
   let buffer = "";
   try {
-    // TODO(lab-02): loop until read() reports done:
-    //   - decode each chunk with decoder.decode(value, { stream: true }) and append it to buffer
-    //   - parse with parseSSE(buffer); keep parsed.rest as the new buffer
-    //   - for each message: const event = toStreamEvent(message); if (event) yield event;
-    // TODO(lab-02): after the loop, flush the decoder (decoder.decode()) and parse what is left,
-    //   adding "\n\n" so that a final event without a trailing blank line is not lost.
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const parsed = parseSSE(buffer);
+      buffer = parsed.rest;
+      for (const message of parsed.messages) {
+        const event = toStreamEvent(message);
+        if (event) yield event;
+      }
+    }
+    buffer += decoder.decode();
+    for (const message of parseSSE(buffer + "\n\n").messages) {
+      const event = toStreamEvent(message);
+      if (event) yield event;
+    }
   } finally {
     reader.releaseLock();
   }
