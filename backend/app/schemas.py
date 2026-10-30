@@ -58,3 +58,20 @@ class IngestResponse(BaseModel):
     status: str  # "indexed", "failed" or "unchanged"
     chunk_count: int
     error: str | None
+
+
+class SearchFilters(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    filenames: list[str] | None = Field(default=None, max_length=20)
+
+
+class SearchHit(BaseModel):
+    chunk_id: int
+    document_id: UUID
+    filename: str
+    page_start: int | None   # None for DOCX, TXT and CSV
+    page_end: int | None
+    section: str | None
+    content: str
+    score: float             # similarity = 1 - cosine distance

@@ -1,7 +1,7 @@
-"""Ingestion pipeline (provided): hash, status, extract -> clean -> chunk -> store.
+"""Ingestion pipeline (provided): hash, status, extract -> clean -> chunk -> store [-> embed].
 
 Command line, from backend/:
-    uv run python -m app.services.ingestion.pipeline FILE [FILE ...] --kb General [--force]
+    uv run python -m app.services.ingestion.pipeline FILE [FILE ...] --kb General [--force] [--embed]
         [--max-tokens 600] [--overlap 90]
 """
 from __future__ import annotations
@@ -9,22 +9,26 @@ from __future__ import annotations
 import argparse
 import hashlib
 import logging
+import math
+import time
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, text
 from sqlalchemy.orm import Session
 
 from app.config import REPO_ROOT
 from app.logging_setup import setup_logging
 from app.models import Chunk as ChunkRow
 from app.models import Document, KnowledgeBase
+from app.services.embeddings import DEFAULT_BATCH_SIZE, EmbeddingError, embed_texts, to_pgvector
 from app.services.ingestion.chunk import DEFAULT_MAX_TOKENS, DEFAULT_OVERLAP_TOKENS, chunk_blocks
 from app.services.ingestion.clean import clean_blocks
 from app.services.ingestion.extract import SUPPORTED_TYPES, ExtractionError, extract
+from app.services.retrieval.vector import Embedder
 
 logger = logging.getLogger(__name__)
 
@@ -35,6 +39,8 @@ class IngestResult:
     status: str  # "indexed", "failed" or "unchanged"
     chunk_count: int
     error: str | None = None
+    embedded: int = 0  # chunks that got a vector in this run (--embed)
+    embed_seconds: float = 0.0
 
 
 def file_sha256(path: Path) -> str:
@@ -73,16 +79,37 @@ def _fail(db: Session, doc: Document, error: str) -> IngestResult:
     return IngestResult(doc.id, "failed", 0, error)
 
 
+def embed_document_chunks(db: Session, document_id: UUID, *,
+                          embed: Embedder = embed_texts) -> int:
+    rows = db.execute(
+        text("SELECT id, content FROM chunks "
+             "WHERE document_id = :doc AND embedding IS NULL ORDER BY chunk_index"),
+        {"doc": document_id},
+    ).all()
+    if not rows:
+        return 0
+    vectors = embed([r.content for r in rows])
+    # TODO(lab-04): one executemany UPDATE:
+    #   db.execute(text("UPDATE chunks SET embedding = CAST(:emb AS vector) WHERE id = :id"),
+    #              [{"id": ..., "emb": to_pgvector(...)} for each row and vector,
+    #               paired with zip(..., strict=True)])
+    raise NotImplementedError
+    return len(rows)
+
+
 def ingest_file(
     db: Session,
     path: Path,
     kb_id: UUID,
     *,
     force: bool = False,
+    embed: bool = False,
     max_tokens: int = DEFAULT_MAX_TOKENS,
     overlap_tokens: int = DEFAULT_OVERLAP_TOKENS,
 ) -> IngestResult:
-    """Ingest one file into one knowledge base. Same bytes already indexed in that KB: "unchanged"."""
+    """Ingest one file into one knowledge base. Same bytes already indexed in that KB: "unchanged".
+
+    embed=True stores a vector for every chunk that has none, before the document becomes "indexed"."""
     kb = db.get_one(KnowledgeBase, kb_id)
     sha256 = file_sha256(path)
     doc = db.scalars(
@@ -91,7 +118,11 @@ def ingest_file(
         .order_by(Document.created_at.desc())
     ).first()
     if doc is not None and doc.status == "indexed" and not force:
-        return IngestResult(doc.id, "unchanged", _count_chunks(db, doc.id))
+        embedded, seconds = 0, 0.0
+        if embed:  # fill vectors that are still missing, for example after a Lab 3 run without --embed
+            embedded, seconds = _embed_step(db, doc.id)
+            db.commit()
+        return IngestResult(doc.id, "unchanged", _count_chunks(db, doc.id), embedded=embedded, embed_seconds=seconds)
     if doc is None:  # first time we see these bytes in this KB; a failed or forced document is reprocessed
         doc = Document(
             kb_id=kb_id,
@@ -138,28 +169,49 @@ def ingest_file(
         )
         for c in chunks
     )
+    embedded, seconds = 0, 0.0
+    if embed:
+        db.flush()  # the chunk rows must exist before embed_document_chunks reads them
+        try:
+            embedded, seconds = _embed_step(db, doc.id)
+        except EmbeddingError as exc:
+            return _fail(db, doc, f"embedding_failed: {exc}")
     doc.status = "indexed"
     doc.page_count = extracted.page_count
     doc.indexed_at = datetime.now(UTC)
     db.commit()
-    return IngestResult(doc.id, "indexed", len(chunks))
+    return IngestResult(doc.id, "indexed", len(chunks), embedded=embedded, embed_seconds=seconds)
 
 
-def _report_line(path: Path, kb_name: str, result: IngestResult, page_count: int | None) -> str:
+def _embed_step(db: Session, document_id: UUID) -> tuple[int, float]:
+    start = time.perf_counter()
+    embedded = embed_document_chunks(db, document_id)
+    return embedded, time.perf_counter() - start
+
+
+def _report_line(path: Path, kb_name: str, result: IngestResult, page_count: int | None, embed: bool = False) -> str:
     if result.status == "failed":
         return f"{'[failed]':<9}{path.name:<34}{'kb=' + kb_name:<15}error={result.error}"
     pages = str(page_count) if page_count is not None else "-"
+    embedded = ""
+    if embed:
+        batches = math.ceil(result.embedded / DEFAULT_BATCH_SIZE)
+        embedded = (
+            f"embedded={result.embedded} ({batches} batch{'' if batches == 1 else 'es'}, "
+            f"{result.embed_seconds:.1f} s)  "
+        )
     return (
         f"{'[ok]':<9}{path.name:<34}{'kb=' + kb_name:<15}{'pages=' + pages:<10}"
-        f"{'chunks=' + str(result.chunk_count):<11}status={result.status}"
+        f"{'chunks=' + str(result.chunk_count):<11}{embedded}status={result.status}"
     )
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Ingest files into a knowledge base (no embeddings).")
+    parser = argparse.ArgumentParser(description="Ingest files into a knowledge base.")
     parser.add_argument("files", nargs="+", type=Path)
     parser.add_argument("--kb", required=True, help="knowledge base name, for example General")
     parser.add_argument("--force", action="store_true", help="re-chunk even if the same bytes are indexed")
+    parser.add_argument("--embed", action="store_true", help="store a vector for every chunk (calls the gateway)")
     parser.add_argument("--max-tokens", type=int, default=DEFAULT_MAX_TOKENS)
     parser.add_argument("--overlap", type=int, default=DEFAULT_OVERLAP_TOKENS)
     args = parser.parse_args(argv)
@@ -180,10 +232,16 @@ def main(argv: list[str] | None = None) -> int:
                 exit_code = 1
                 continue
             result = ingest_file(
-                db, path, kb.id, force=args.force, max_tokens=args.max_tokens, overlap_tokens=args.overlap
+                db,
+                path,
+                kb.id,
+                force=args.force,
+                embed=args.embed,
+                max_tokens=args.max_tokens,
+                overlap_tokens=args.overlap,
             )
             page_count = db.get_one(Document, result.document_id).page_count
-            print(_report_line(path, kb.name, result, page_count))
+            print(_report_line(path, kb.name, result, page_count, embed=args.embed))
             if result.status == "failed":
                 exit_code = 1
     return exit_code
