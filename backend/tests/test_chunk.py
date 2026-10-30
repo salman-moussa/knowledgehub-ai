@@ -98,3 +98,12 @@ def test_rejects_overlap_over_half_budget() -> None:
     # exactly half the budget is allowed
     assert len(chunk_blocks([Block(text="Short text.")], max_tokens=100, overlap_tokens=50)) == 1
 
+
+def test_overlap_never_crosses_heading_break() -> None:
+    intro = "The respirator protects against dust and paint spray. " * 12
+    text = intro + "\n\n## 4.2 Filter selection\n\nUse the A2 cartridge for paint spray."
+    chunks = chunk_blocks([Block(text=text, page=7)], max_tokens=600, overlap_tokens=90)
+    assert len(chunks) == 2
+    assert chunks[1].content.startswith("## 4.2 Filter selection")
+    assert "respirator protects" not in chunks[1].content
+    assert chunks[1].section == "4.2 Filter selection"
