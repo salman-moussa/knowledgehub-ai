@@ -46,12 +46,13 @@ export function Composer({ onSend, onStop, isStreaming }: ComposerProps) {
         placeholder="Ask about Meridian policies, products or procedures"
         className="min-w-0 flex-1 resize-none rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus-visible:border-slate-500 focus-visible:ring-2 focus-visible:ring-slate-300"
       />
-      {/* One element for both states, so keyboard focus stays on it when Send turns into Stop. */}
+      {/* One element for both states, so keyboard focus stays on it when Stop turns back into Send.
+          aria-disabled instead of disabled: a disabled button would drop the focus. */}
       <button
         type={isStreaming ? "button" : "submit"}
         onClick={isStreaming ? onStop : undefined}
-        disabled={!isStreaming && !canSend}
-        className={`h-11 shrink-0 rounded-xl px-4 text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 ${
+        aria-disabled={!isStreaming && !canSend}
+        className={`h-11 shrink-0 rounded-xl px-4 text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-40 ${
           isStreaming
             ? "border border-slate-300 bg-white text-slate-900 hover:bg-slate-100 focus-visible:ring-slate-400"
             : "bg-slate-900 text-white hover:bg-slate-700 focus-visible:ring-slate-500"
