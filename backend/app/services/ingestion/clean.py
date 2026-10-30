@@ -1,4 +1,4 @@
-"""Cleaning rules for extracted text. TODO(lab-03): implement the marked functions."""
+"""Cleaning rules for extracted text."""
 from __future__ import annotations
 
 import math
@@ -18,17 +18,18 @@ PAGE_NUMBER_LINE = re.compile(
 SOFT_WRAP = re.compile(r"(?<=[^\n.!?:;])\n(?=[a-z])")
 SPACES = re.compile(r"[ \t]+")
 MANY_NEWLINES = re.compile(r"\n{3,}")
-# TODO(lab-03): WRAPPED_HYPHEN = re.compile(...)  lowercase, hyphen, newline, lowercase
+WRAPPED_HYPHEN = re.compile(r"([a-z])-\n([a-z])")
 
 
 def normalise_unicode(text: str) -> str:
     """Rules 1-2: NFKC normalisation, then delete INVISIBLE characters."""
-    raise NotImplementedError  # TODO(lab-03): unicodedata.normalize + str.translate
+    return unicodedata.normalize("NFKC", text).translate(INVISIBLE)
 
 
 def collapse_whitespace(text: str) -> str:
     """Rule 3: SPACES -> one space, strip each line, 3+ newlines -> 2, strip ends."""
-    raise NotImplementedError  # TODO(lab-03)
+    lines = (SPACES.sub(" ", line).strip() for line in text.split("\n"))
+    return MANY_NEWLINES.sub("\n\n", "\n".join(lines)).strip()
 
 
 def _signature(line: str) -> str:
@@ -43,23 +44,33 @@ def find_repeated_edge_lines(pages: list[str], edge: int = 2, min_ratio: float =
     last `edge` non-empty lines, count each signature once per page, and keep
     signatures seen on at least max(2, ceil(len(pages) * min_ratio)) pages.
     """
-    raise NotImplementedError  # TODO(lab-03)
+    if len(pages) < 3:
+        return set()
+    counts: Counter[str] = Counter()
+    for text in pages:
+        lines = [line for line in text.split("\n") if line.strip()]
+        counts.update({_signature(line) for line in lines[:edge] + lines[-edge:]})
+    threshold = max(2, math.ceil(len(pages) * min_ratio))
+    return {sig for sig, n in counts.items() if n >= threshold}
 
 
 def drop_edge_lines(text: str, is_noise: Callable[[str], bool], edge: int = 2) -> str:
     """Rule 4b: remove lines where is_noise(line) is true, but only if the line is
     one of the first or last `edge` NON-EMPTY lines. Keep everything else."""
-    raise NotImplementedError  # TODO(lab-03)
+    lines = text.split("\n")
+    content = [i for i, line in enumerate(lines) if line.strip()]
+    edges = set(content[:edge] + content[-edge:])
+    return "\n".join(line for i, line in enumerate(lines) if not (i in edges and is_noise(line)))
 
 
 def dehyphenate(text: str) -> str:
     """Rule 5: 'main-\\ntenance' -> 'maintenance'; 'HX-\\n200' unchanged."""
-    raise NotImplementedError  # TODO(lab-03)
+    return WRAPPED_HYPHEN.sub(r"\1\2", text)
 
 
 def unwrap_lines(text: str) -> str:
     """Rule 6: replace each SOFT_WRAP newline with a space."""
-    raise NotImplementedError  # TODO(lab-03)
+    return SOFT_WRAP.sub(" ", text)
 
 
 def clean_blocks(blocks: list[Block]) -> list[Block]:
