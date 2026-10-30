@@ -1,7 +1,10 @@
 import logging
+from collections.abc import Iterator
+from dataclasses import asdict
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.sse import EventSourceResponse, ServerSentEvent
 
 from app.schemas import ChatRequest, ChatResponse, UsageOut
 from app.services.llm import (
@@ -10,6 +13,7 @@ from app.services.llm import (
     LLMRateLimitError,
     LLMService,
     LLMTimeoutError,
+    Usage,
     get_llm,
 )
 
@@ -52,4 +56,28 @@ def chat(req: ChatRequest, llm: LLMService = Depends(get_llm)) -> ChatResponse:
             completion_tokens=usage.completion_tokens,
             total_tokens=usage.total_tokens,
         ),
+    )
+
+
+@router.post("/chat/stream", response_class=EventSourceResponse)
+def chat_stream(req: ChatRequest, llm: LLMService = Depends(get_llm)) -> Iterator[ServerSentEvent]:
+    temperature = req.temperature if req.temperature is not None else DEFAULT_TEMPERATURE
+    messages = build_messages(req)
+    usage: Usage | None = None
+    finish_reason: str | None = None
+    try:
+        for chunk in llm.stream_chat(messages, temperature=temperature):
+            if chunk.text:
+                yield ServerSentEvent(event="token", data={"text": chunk.text})
+            if chunk.usage is not None:
+                usage = chunk.usage
+            if chunk.finish_reason is not None:
+                finish_reason = chunk.finish_reason
+    except LLMError as exc:
+        logger.warning("llm_stream_failed", extra={"error_code": exc.code})
+        yield ServerSentEvent(event="error", data={"code": exc.code, "message": exc.safe_message})
+        return
+    yield ServerSentEvent(
+        event="done",
+        data={"usage": asdict(usage) if usage else None, "finish_reason": finish_reason},
     )
