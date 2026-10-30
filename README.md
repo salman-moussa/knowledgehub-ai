@@ -55,6 +55,11 @@ cd backend
 uv run alembic upgrade head   # tables and the four knowledge bases
 ```
 
+From Session 04, load the shared chunks and vectors for the whole corpus (no API calls):
+`uv run python scripts/load_embeddings_cache.py --reset` (see `data/README.md`; the cache in the repository is
+a synthetic stand-in until the instructor rebuilds it with `course-embed`). Offline embeddings for practice:
+run `uv run uvicorn app.dev_fake:app --port 8001` and set `LLM_BASE_URL=http://localhost:8001/v1`.
+
 Tests marked `db` (`uv run pytest -m db`) need the running `db` service. They create and migrate their own
 database, `knowledgehub_test`, so they never touch your development data.
 

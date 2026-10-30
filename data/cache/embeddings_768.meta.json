@@ -1,0 +1,16 @@
+{
+  "embedding_alias": "course-embed",
+  "source_model": "dev-fake-hash-v1",
+  "dim": 768,
+  "chunker": "reference-s03 (600/90)",
+  "documents": 43,
+  "chunks": 305,
+  "knowledge_bases": [
+    "General",
+    "IT-Restricted",
+    "Operations",
+    "Products"
+  ],
+  "synthetic": true,
+  "note": "Synthetic stand-in: hashed vectors from app.dev_fake, not from course-embed. Rebuild with the real gateway before class."
+}
