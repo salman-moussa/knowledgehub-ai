@@ -1,4 +1,4 @@
-"""Recursive chunker with a token budget, overlap and page metadata. TODO(lab-03): implement the marked functions.
+"""Recursive chunker with a token budget, overlap and page metadata.
 
 Phase 1 (`_to_pieces`, provided) cuts every block into pieces of at most `overlap_tokens`.
 Phase 2 (`chunk_blocks`) merges pieces greedily into chunks of at most `max_tokens`.
@@ -72,7 +72,21 @@ def split_text(text: str, max_tokens: int, separators: list[str] = SEPARATORS) -
     5. Skip parts that are only whitespace; recurse on each other part with
        separators[1:] and collect the results.
     """
-    raise NotImplementedError  # TODO(lab-03)
+    if count_tokens(text) <= max_tokens:
+        return [text]
+    if not separators:
+        return _hard_split(text, max_tokens)
+    sep, rest = separators[0], separators[1:]
+    parts = text.split(sep)
+    if len(parts) == 1:
+        return split_text(text, max_tokens, rest)
+    pieces: list[str] = []
+    for i, part in enumerate(parts):
+        if i < len(parts) - 1:
+            part += sep
+        if part.strip():
+            pieces.extend(split_text(part, max_tokens, rest))
+    return pieces
 
 
 def _heading(text: str) -> str | None:
@@ -133,7 +147,14 @@ def _make_chunk(index: int, pieces: list[Piece], base: dict[str, Any]) -> Chunk:
 def _overlap_tail(pieces: list[Piece], overlap_tokens: int) -> list[Piece]:
     """Walk backwards from the last piece, collecting whole pieces while the total
     stays <= overlap_tokens. Return them in original order. Build a new list."""
-    raise NotImplementedError  # TODO(lab-03)
+    tail: list[Piece] = []
+    total = 0
+    for piece in reversed(pieces):
+        if total + piece.tokens > overlap_tokens:
+            break
+        tail.insert(0, piece)
+        total += piece.tokens
+    return tail
 
 
 def chunk_blocks(
@@ -153,16 +174,18 @@ def chunk_blocks(
         return sum(p.tokens for p in ps)
 
     for piece in _to_pieces(blocks, max_tokens, piece_tokens):
-        # TODO(lab-03) 1: atomic piece -> flush `current` (if any) as a chunk,
-        #                 then emit the piece as its own chunk, reset, continue.
-        # TODO(lab-03) 2: heading_break = piece.starts_section and
-        #                 size(current) >= MIN_TOKENS_BEFORE_HEADING_BREAK
-        # TODO(lab-03) 3: if current is non-empty and (heading_break or the piece
-        #                 would push size over max_tokens): flush current, then
-        #                 start the next chunk empty after a heading break,
-        #                 otherwise with _overlap_tail(current, overlap_tokens).
-        # TODO(lab-03) 4: append the piece to current.
-        raise NotImplementedError
+        if piece.atomic:
+            if current:
+                chunks.append(_make_chunk(len(chunks), current, base))
+                current = []
+            chunks.append(_make_chunk(len(chunks), [piece], base))
+            continue
+        heading_break = piece.starts_section and size(current) >= MIN_TOKENS_BEFORE_HEADING_BREAK
+        # Check the budget BEFORE appending the piece.
+        if current and (heading_break or size(current) + piece.tokens > max_tokens):
+            chunks.append(_make_chunk(len(chunks), current, base))
+            current = [] if heading_break else _overlap_tail(current, overlap_tokens)
+        current.append(piece)
     if current:
         chunks.append(_make_chunk(len(chunks), current, base))
     return chunks
