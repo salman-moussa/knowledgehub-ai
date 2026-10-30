@@ -1,0 +1,65 @@
+ENGINEERING OBJECTIVE
+Expose semantic search as POST /api/search, returning ranked chunks with
+scores, using the hand-written function vector.search().
+
+PROJECT CONTEXT
+Repository knowledgehub-ai (read AGENTS.md first). FastAPI + Pydantic v2,
+SQLAlchemy 2 sync sessions via the get_db dependency in app/db.py. Routers are
+mounted under /api in app/main.py; backend/app/api/search.py exists with an
+empty router already included. vector.search(db, query, kb_id, top_k, filters,
+*, embed) in app/services/retrieval/vector.py returns list[SearchHit].
+SearchHit is a Pydantic model already in app/schemas.py with fields chunk_id,
+document_id, filename, page_start, page_end, section, content, score (score =
+1 - cosine distance; page fields are null for DOCX, TXT and CSV). The function
+may still raise NotImplementedError while students write it; build against
+the signature. embed_texts in app/services/embeddings.py raises EmbeddingError when
+the gateway fails after retries. Model KnowledgeBase is in app/models.py.
+
+CONSTRAINTS
+- Do not modify vector.py or embeddings.py.
+- SearchHit and SearchFilters (filenames: list[str] | None, max 20 items)
+  already exist in app/schemas.py. Add there: SearchRequest (query 1-2000 chars, kb_id UUID, mode
+  Literal["vector","keyword","hybrid"] default "vector", top_k int 1-50 default
+  5, filters SearchFilters | None), SearchResultItem (SearchHit fields
+  plus rank), SearchResponse (query, kb_id, mode, top_k, latency_ms, results).
+  Do not change SearchHit.
+- Provide a dependency get_embedder() returning embed_texts so tests can
+  override it.
+
+REQUIRED IMPLEMENTATION
+- Errors use the course error body {"detail": {"code": ..., "message": ...}}:
+  mode other than "vector" -> 501, code "mode_not_available", message
+  "mode '<mode>' is added in Session 6"; unknown kb_id -> 404, code
+  "kb_not_found"; EmbeddingError -> 503, code "embedding_unavailable",
+  message "embedding service unavailable, try again".
+- Ranks start at 1; scores rounded to 4 decimals; latency_ms measured with
+  time.perf_counter around the search.
+- Log query length, kb_id, top_k, result count and latency; never log the
+  query text.
+
+SECURITY REQUIREMENTS
+- Never return internal exception text to the client.
+- Validation through Pydantic only; no manual parsing of the body.
+
+ACCEPTANCE CRITERIA
+- Swagger shows the endpoint with the request schema.
+- A valid request returns 200 and results sorted by score descending.
+- top_k=0 or 51 returns 422.
+
+TESTS
+Create backend/tests/test_search_api.py using TestClient and dependency
+overrides (fake embedder returning a fixed 768-dim vector; monkeypatch
+vector.search to return two SearchHit objects): test_search_returns_ranked_results,
+test_search_validates_top_k, test_search_rejects_empty_query,
+test_search_keyword_mode_returns_501, test_search_unknown_kb_returns_404,
+test_search_embedding_failure_returns_503.
+
+FILES EXPECTED TO CHANGE
+backend/app/api/search.py
+backend/app/schemas.py
+backend/tests/test_search_api.py
+
+PROCESS
+First explain your plan and list files you will change. Wait for my approval
+before editing. Do not delete or rewrite unrelated code without asking. After
+implementing, run the tests and show results.
