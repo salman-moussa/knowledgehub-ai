@@ -55,4 +55,13 @@ describe("parseSSE", () => {
 
     expect(result.messages).toEqual([{ event: "message", data: "line one\nline two" }]);
   });
+
+  it("handles the blank-line delimiter split across two chunks", () => {
+    const first = parseSSE('event: token\ndata: {"text":"A"}\n');
+    expect(first.messages).toEqual([]);
+
+    const second = parseSSE(first.rest + '\nevent: done\ndata: {}\n\n');
+    expect(second.messages.map((m) => m.event)).toEqual(["token", "done"]);
+    expect(second.rest).toBe("");
+  });
 });
