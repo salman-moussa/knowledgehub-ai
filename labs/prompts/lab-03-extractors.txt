@@ -1,0 +1,82 @@
+ENGINEERING OBJECTIVE
+Implement the four format extractors behind the existing interfaces in
+backend/app/services/ingestion/extract.py so that PDF, DOCX, TXT and CSV files
+become a list of Block objects, and unprocessable files raise ExtractionError
+with a clear code and message.
+
+PROJECT CONTEXT
+Repository knowledgehub-ai (read AGENTS.md first). Backend is Python with
+FastAPI, managed with uv. The dataclasses Block and ExtractedDocument and the
+exception ExtractionError already exist in extract.py and must not change
+their fields or signatures. clean.py and chunk.py consume Block objects and are
+written by hand by students; do not touch them. Test files live in
+data/corpus/meridian/ (six lab documents) and data/corpus/meridian/_traps/
+(scanned_delivery_note.pdf has no text layer, corrupted_file.pdf is damaged).
+
+CONSTRAINTS
+- PyMuPDF ("import pymupdf"), python-docx, stdlib csv, plain reading for TXT.
+  No new dependencies.
+- PDF: one Block per page, page numbers 1-based, text from page.get_text("text").
+- DOCX: iterate Document.iter_inner_content() to keep paragraphs and tables in
+  document order. Emit paragraphs with a Heading N style as a line starting with
+  N "#" characters and a space (for example "## Filter selection"). Render each
+  table row as cell texts joined by " | ". Join paragraphs with a blank line.
+  Return a single Block with page=None.
+- TXT: decode as UTF-8 with BOM handling (encoding="utf-8-sig"); on
+  UnicodeDecodeError raise ExtractionError("encoding_error", ...). One Block,
+  page=None.
+- CSV: open(path, newline="", encoding="utf-8-sig") and csv.DictReader over the
+  file object (stream, do not read the whole file into a string). One Block per
+  data row with atomic=True, page=None, meta={"row": n} where n starts at 1,
+  and text as "column: value" lines, skipping empty values.
+- Check the file size against settings.max_upload_mb before opening any file;
+  raise ExtractionError("too_large", ...) if it is bigger.
+- Unknown extension: raise ExtractionError("unsupported_type", ...).
+- Never catch Exception or BaseException in extract.py. Catch only the specific
+  library exceptions you expect and convert them to ExtractionError, using
+  "raise ... from exc".
+
+REQUIRED IMPLEMENTATION
+- extract(path) dispatches on the lowercase file extension using SUPPORTED_TYPES
+  and returns ExtractedDocument(path, mime_type, page_count, blocks).
+  page_count is the PDF page count, or None for other formats.
+- Private helpers: _extract_pdf, _extract_docx, _extract_txt, _extract_csv.
+- PDF error codes: "parse_error" for pymupdf.FileDataError or RuntimeError on
+  open, "encrypted" when doc.needs_pass is true, "no_text_layer" when no page has
+  at least 20 non-whitespace characters. The no_text_layer message must say the
+  PDF looks scanned and that OCR is not supported in this course version.
+- DOCX error code "parse_error" for docx.opc.exceptions.PackageNotFoundError and
+  zipfile.BadZipFile.
+- Any format that yields no non-empty text raises ExtractionError("empty", ...).
+
+SECURITY REQUIREMENTS
+- Do not execute, import or evaluate anything from file contents.
+- Do not log file contents; log only filename, size and error code.
+- Close every file and PyMuPDF document (use "with").
+- Error messages must not include absolute server paths; use path.name.
+
+ACCEPTANCE CRITERIA
+- The six lab documents extract without error and produce non-empty blocks.
+- scanned_delivery_note.pdf raises code "no_text_layer".
+- corrupted_file.pdf raises code "parse_error".
+- product_catalog_2026.csv produces one atomic Block per data row.
+- No "except Exception" appears anywhere in extract.py.
+
+TESTS
+Create backend/tests/test_extract.py with at least these tests:
+test_pdf_text_layer_extracted_per_page, test_scanned_pdf_raises_no_text_layer,
+test_corrupted_pdf_raises_parse_error, test_docx_headings_become_hash_lines,
+test_docx_table_rows_joined_with_pipes, test_txt_utf8_bom_is_removed,
+test_csv_rows_become_atomic_blocks, test_unsupported_extension_raises,
+test_file_over_size_limit_raises_too_large. Use real corpus files where they
+exist, small files in tmp_path otherwise, and monkeypatch
+settings.max_upload_mb for the size test.
+
+FILES EXPECTED TO CHANGE
+backend/app/services/ingestion/extract.py
+backend/tests/test_extract.py
+
+PROCESS
+First explain your plan and list files you will change. Wait for my approval
+before editing. Do not delete or rewrite unrelated code without asking. After
+implementing, run the tests and show results.
