@@ -34,6 +34,19 @@ uv run uvicorn app.main:app --reload --port 8000
 Open `http://localhost:8000/docs` for Swagger UI. `GET /api/health` returns
 `{"status":"ok","env":"development","version":"0.1.0"}`.
 
+The frontend (from Session 02), in a second terminal:
+
+```bash
+cd frontend
+npm ci
+npm run dev                   # http://localhost:5173
+```
+
+The page calls the backend at `http://localhost:8000`. To change that, set `VITE_API_BASE_URL` in
+`frontend/.env.development` (not a secret; never put a key in a `VITE_` variable).
+Without gateway access, run the offline backend with a canned streaming model instead:
+`cd backend && uv run uvicorn app.dev_fake:app --port 8000`.
+
 The database (needed from Session 03):
 
 ```bash
@@ -61,6 +74,7 @@ git switch -c my-s05 upstream/session-05-starter
 
 ```bash
 cd backend && uv run pytest -q && uv run ruff check .
+cd frontend && npm run lint && npm run typecheck && npm test && npm run build
 ```
 
 Lab instructions are in `labs/`. Rules for AI coding agents are in `AGENTS.md`.
