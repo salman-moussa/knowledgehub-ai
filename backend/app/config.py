@@ -4,8 +4,9 @@ from pathlib import Path
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+REPO_ROOT = Path(__file__).resolve().parents[2]
 # .env lives at the repository root, one level above backend/
-ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
+ENV_FILE = REPO_ROOT / ".env"
 
 
 class Settings(BaseSettings):
@@ -17,6 +18,8 @@ class Settings(BaseSettings):
     chat_model: str = "course-chat"
     chat_model_strong: str = "course-chat-strong"
     cors_origins: str = "http://localhost:5173"
+    database_url: str = "postgresql+psycopg://kh:kh@localhost:5432/knowledgehub"
+    max_upload_mb: int = 20
     log_level: str = "INFO"
 
     @property

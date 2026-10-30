@@ -51,7 +51,12 @@ The database (needed from Session 03):
 
 ```bash
 docker compose up -d db
+cd backend
+uv run alembic upgrade head   # tables and the four knowledge bases
 ```
+
+Tests marked `db` (`uv run pytest -m db`) need the running `db` service. They create and migrate their own
+database, `knowledgehub_test`, so they never touch your development data.
 
 ## Branches
 
