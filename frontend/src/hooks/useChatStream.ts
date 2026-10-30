@@ -27,35 +27,50 @@ export function useChatStream() {
   const abortRef = useRef<AbortController | null>(null);
 
   const updateMessage = useCallback((id: string, change: (m: ChatMessage) => ChatMessage) => {
-    // TODO(lab-02): immutable update of the one message with this id
+    setMessages((prev) => prev.map((m) => (m.id === id ? change(m) : m)));
   }, []);
 
   const stop = useCallback(() => {
-    // TODO(lab-02): abort the running stream, if any
+    abortRef.current?.abort();
   }, []);
 
-  // TODO(lab-02): abort a running stream when the component using this hook unmounts
+  useEffect(() => () => stop(), [stop]);
 
   const start = useCallback(
     async (text: string, base: ChatMessage[]) => {
       const content = text.trim();
-      // TODO(lab-02): ignore blank text, and ignore a call while a stream is running
+      if (content === "" || abortRef.current !== null) return;
 
-      // TODO(lab-02): create the user message and an empty assistant message (status "streaming");
-      //               compute history with toApiHistory([...base, userMessage]);
-      //               set messages to [...base, userMessage, assistantMessage]; clear error; status "streaming"
+      const userMessage: ChatMessage = { id: newId(), role: "user", content, status: "done" };
+      const assistantId = newId();
+      const history = toApiHistory([...base, userMessage]);
+      setMessages([...base, userMessage, { id: assistantId, role: "assistant", content: "", status: "streaming" }]);
+      setError(null);
+      setStatus("streaming");
 
       const controller = new AbortController();
       abortRef.current = controller;
       try {
-        // TODO(lab-02): for await (const event of streamChat(history, controller.signal)):
-        //   token -> append event.data.text to the assistant message
-        //   done  -> mark the assistant message "done"
-        //   error -> throw new Error(event.data.message)
-        // then set status "idle"
+        for await (const event of streamChat(history, controller.signal)) {
+          if (event.event === "token") {
+            const piece = event.data.text;
+            updateMessage(assistantId, (m) => ({ ...m, content: m.content + piece }));
+          } else if (event.event === "done") {
+            updateMessage(assistantId, (m) => ({ ...m, status: "done" }));
+          } else {
+            throw new Error(event.data.message);
+          }
+        }
+        setStatus("idle");
       } catch (err) {
-        // TODO(lab-02): if controller.signal.aborted -> message "stopped", status "idle"
-        //               otherwise -> message "error", setError(...), status "error"
+        if (controller.signal.aborted) {
+          updateMessage(assistantId, (m) => ({ ...m, status: "stopped" }));
+          setStatus("idle");
+        } else {
+          updateMessage(assistantId, (m) => ({ ...m, status: "error" }));
+          setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
+          setStatus("error");
+        }
       } finally {
         if (abortRef.current === controller) abortRef.current = null;
       }
@@ -66,9 +81,10 @@ export function useChatStream() {
   const send = useCallback((text: string) => start(text, messages), [start, messages]);
 
   const retry = useCallback(() => {
-    // TODO(lab-02): find the last user message at index i;
-    //               start again with its content and base = messages.slice(0, i)
-    return Promise.resolve();
+    let i = messages.length - 1;
+    while (i >= 0 && messages[i].role !== "user") i -= 1;
+    if (i < 0) return Promise.resolve();
+    return start(messages[i].content, messages.slice(0, i));
   }, [start, messages]);
 
   return { messages, status, error, send, stop, retry };
