@@ -19,4 +19,4 @@ app.add_middleware(
 )
 
 app.include_router(health.router, prefix="/api")
-# TODO(lab-01): include router
+app.include_router(chat.router, prefix="/api")

@@ -15,20 +15,22 @@ class ChatMessageIn(BaseModel):
     @field_validator("content")
     @classmethod
     def content_not_blank(cls, value: str) -> str:
-        # TODO(lab-01): raise ValueError("content must not be blank") if value is only whitespace
-        ...
+        if not value.strip():
+            raise ValueError("content must not be blank")
+        return value
 
 
 class ChatRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    messages: list[ChatMessageIn] = Field()  # TODO(lab-01): between 1 and MAX_MESSAGES items
-    temperature: float | None = Field(default=None)  # TODO(lab-01): between 0.0 and 1.0
+    messages: list[ChatMessageIn] = Field(min_length=1, max_length=MAX_MESSAGES)
+    temperature: float | None = Field(default=None, ge=0.0, le=1.0)
 
     @model_validator(mode="after")
     def last_message_is_user(self) -> "ChatRequest":
-        # TODO(lab-01): raise ValueError("the last message must have role 'user'") otherwise
-        ...
+        if self.messages[-1].role != "user":
+            raise ValueError("the last message must have role 'user'")
+        return self
 
 
 class UsageOut(BaseModel):

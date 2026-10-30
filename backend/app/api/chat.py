@@ -20,7 +20,9 @@ PROMPTS_DIR = Path(__file__).resolve().parents[1] / "prompts"
 DEFAULT_TEMPERATURE = 0.2
 
 ERROR_STATUS: dict[type[LLMError], int] = {
-    # TODO(lab-01): LLMTimeoutError -> 504, LLMAuthError -> 502, LLMRateLimitError -> 429
+    LLMTimeoutError: 504,
+    LLMAuthError: 502,
+    LLMRateLimitError: 429,
 }
 
 
@@ -29,8 +31,8 @@ def load_system_prompt() -> str:
 
 
 def build_messages(req: ChatRequest) -> list[dict[str, str]]:
-    # TODO(lab-01): system message first, then every request message as {"role": ..., "content": ...}
-    ...
+    system = {"role": "system", "content": load_system_prompt()}
+    return [system, *({"role": m.role, "content": m.content} for m in req.messages)]
 
 
 @router.post("/chat", response_model=ChatResponse)
@@ -39,9 +41,15 @@ def chat(req: ChatRequest, llm: LLMService = Depends(get_llm)) -> ChatResponse:
     try:
         result = llm.chat(build_messages(req), temperature=temperature)
     except LLMError as exc:
-        # TODO(lab-01): log a warning with the error code only (never the message content)
-        # TODO(lab-01): raise HTTPException with status from ERROR_STATUS (default 502)
-        #               and detail={"code": exc.code, "message": exc.safe_message}
-        ...
-    # TODO(lab-01): return ChatResponse with the reply and usage
-    ...
+        logger.warning("llm_call_failed", extra={"error_code": exc.code})
+        status = ERROR_STATUS.get(type(exc), 502)
+        raise HTTPException(status_code=status, detail={"code": exc.code, "message": exc.safe_message}) from exc
+    usage = result.usage
+    return ChatResponse(
+        reply=result.reply,
+        usage=UsageOut(
+            prompt_tokens=usage.prompt_tokens,
+            completion_tokens=usage.completion_tokens,
+            total_tokens=usage.total_tokens,
+        ),
+    )
