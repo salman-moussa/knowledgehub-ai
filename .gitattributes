@@ -3,3 +3,4 @@
 *.docx binary
 *.png binary
 *.parquet binary
+backend/tests/fixtures/tiktoken/* binary
