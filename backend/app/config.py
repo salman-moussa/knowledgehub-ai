@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     llm_api_key: SecretStr
     chat_model: str = "course-chat"
     chat_model_strong: str = "course-chat-strong"
+    embedding_model: str = "course-embed"
+    embedding_dim: int = 768
     cors_origins: str = "http://localhost:5173"
     database_url: str = "postgresql+psycopg://kh:kh@localhost:5432/knowledgehub"
     max_upload_mb: int = 20
