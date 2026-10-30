@@ -125,3 +125,12 @@ def test_cosine_similarity_basics() -> None:
         cosine_similarity([1, 2, 3], [1, 2])
     with pytest.raises(ValueError):
         cosine_similarity([0, 0], [1, 0])
+
+
+def test_retry_after_header_is_used() -> None:
+    waits: list[float] = []
+    client = FakeClient(failures=[rate_limit_error(retry_after="3")])
+    vectors = embed_texts(["torque wrench calibration"], client=client, sleep=waits.append)
+    assert len(vectors) == 1
+    assert waits == [3.0]
+    assert len(client.embeddings.calls) == 2
