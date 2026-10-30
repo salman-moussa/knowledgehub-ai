@@ -34,3 +34,17 @@ def test_rejects_empty_message_list(client, fake_llm):
 
     assert response.status_code == 422
     assert fake_llm.calls == []
+
+
+def test_last_message_must_be_user(client, fake_llm):
+    body = {
+        "messages": [
+            {"role": "user", "content": "What is the returns policy?"},
+            {"role": "assistant", "content": "Returns are accepted within 30 days."},
+        ]
+    }
+    response = client.post("/api/chat", json=body)
+
+    assert response.status_code == 422
+    assert "last message" in response.text
+    assert fake_llm.calls == []
