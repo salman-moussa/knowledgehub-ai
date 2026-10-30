@@ -37,7 +37,14 @@ def _retry_delay(attempt: int, exc: Exception, base: float = 1.0, cap: float = 3
     """If exc is a RateLimitError with a numeric Retry-After header
     (exc.response.headers.get("retry-after")), return min(cap, that value).
     Otherwise full jitter: random.uniform(0, min(cap, base * 2 ** attempt))."""
-    raise NotImplementedError  # TODO(lab-04)
+    if isinstance(exc, RateLimitError):
+        retry_after = exc.response.headers.get("retry-after")
+        if retry_after is not None:
+            try:
+                return min(cap, float(retry_after))
+            except ValueError:
+                pass  # an HTTP date or garbage: fall back to backoff
+    return random.uniform(0, min(cap, base * 2**attempt))
 
 
 def _embed_batch(client: OpenAI, batch: list[str], max_retries: int,
@@ -49,7 +56,25 @@ def _embed_batch(client: OpenAI, batch: list[str], max_retries: int,
     last attempt raise EmbeddingError(...) from exc; else log a warning
     (attempt, delay, error class name; never the texts) and sleep(delay).
     Any other exception propagates immediately."""
-    raise NotImplementedError  # TODO(lab-04)
+    settings = get_settings()
+    for attempt in range(max_retries + 1):
+        try:
+            resp = client.embeddings.create(
+                model=settings.embedding_model, input=batch, dimensions=settings.embedding_dim
+            )
+            return [item.embedding for item in sorted(resp.data, key=lambda d: d.index)]
+        except RETRYABLE as exc:
+            if attempt == max_retries:
+                raise EmbeddingError(
+                    f"embedding failed after {max_retries + 1} attempts: {type(exc).__name__}"
+                ) from exc
+            delay = _retry_delay(attempt, exc)
+            logger.warning(
+                "embedding retry",
+                extra={"attempt": attempt + 1, "delay_s": round(delay, 2), "error": type(exc).__name__},
+            )
+            sleep(delay)
+    raise AssertionError("unreachable")
 
 
 def embed_texts(texts: Sequence[str], *, batch_size: int = DEFAULT_BATCH_SIZE,
@@ -60,9 +85,30 @@ def embed_texts(texts: Sequence[str], *, batch_size: int = DEFAULT_BATCH_SIZE,
     3. EmbeddingError if the number of vectors differs from the batch size, or
        any vector length differs from get_settings().embedding_dim.
     4. Return all vectors in input order."""
-    raise NotImplementedError  # TODO(lab-04)
+    if any(not t.strip() for t in texts):
+        raise ValueError("cannot embed empty text")
+    dim = get_settings().embedding_dim
+    client = client or get_client()
+    vectors: list[list[float]] = []
+    for start in range(0, len(texts), batch_size):
+        batch = list(texts[start : start + batch_size])
+        got = _embed_batch(client, batch, max_retries, sleep)
+        if len(got) != len(batch):
+            raise EmbeddingError(f"expected {len(batch)} vectors, got {len(got)}")
+        for vec in got:
+            if len(vec) != dim:
+                raise EmbeddingError(f"expected dimension {dim}, got {len(vec)}")
+        vectors.extend(got)
+    return vectors
 
 
 def cosine_similarity(a: Sequence[float], b: Sequence[float]) -> float:
     """dot(a, b) / (|a| * |b|). ValueError on different lengths or a zero vector."""
-    raise NotImplementedError  # TODO(lab-04)
+    if len(a) != len(b):
+        raise ValueError("dimension mismatch")
+    dot = sum(x * y for x, y in zip(a, b))
+    norm_a = math.sqrt(sum(x * x for x in a))
+    norm_b = math.sqrt(sum(y * y for y in b))
+    if norm_a == 0 or norm_b == 0:
+        raise ValueError("zero vector")
+    return dot / (norm_a * norm_b)
