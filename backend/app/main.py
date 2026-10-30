@@ -1,0 +1,22 @@
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app import __version__
+from app.api import chat, health
+from app.config import get_settings
+from app.logging_setup import RequestLogMiddleware, setup_logging
+
+settings = get_settings()
+setup_logging(settings.log_level)
+
+app = FastAPI(title="KnowledgeHub AI", version=__version__)
+app.add_middleware(RequestLogMiddleware)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origin_list,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+app.include_router(health.router, prefix="/api")
+# TODO(lab-01): include router
