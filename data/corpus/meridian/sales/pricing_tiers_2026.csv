@@ -1,0 +1,5 @@
+tier,min_annual_spend_eur,discount,payment_terms_days,free_delivery_over_eur,dedicated_account_manager
+Standard,0,0%,30,500,no
+Silver,15000,5%,30,300,no
+Gold,50000,8%,45,200,yes
+Platinum,150000,12%,60,0,yes

@@ -1,0 +1,19 @@
+MERIDIAN SUPPLY CO. - IT-RESTRICTED
+VPN Setup Guide (MER-IT-007)
+Owner: IT department | Version 2026.1
+
+Who needs this guide
+Employees who connect to Meridian systems from outside a Meridian site, for example on remote work days or on business trips.
+
+Steps
+1. Install the Meridian VPN client from the Software Centre on your Meridian laptop. Personal devices cannot connect.
+2. Open the VPN client and add the profile vpn-gw.meridian.example. Use your network account and MFA code.
+3. Import the configuration profile meridian-staff.vpnprofile from the "VPN" folder in the Software Centre when the client asks for it.
+4. Select Connect. Approve the push request in the Meridian Authenticator app, or type the 6-digit code.
+5. Check the status icon. Green means you are connected to the Meridian network.
+
+Troubleshooting
+- "Profile not found": check that the profile name is exactly vpn-gw.meridian.example.
+- "MFA failed": check the time on your phone and try the 6-digit code instead of push approval.
+- The connection drops every few minutes: connect your laptop to power and switch off battery saver mode.
+- Still not working: call the IT service desk on extension 4400.

@@ -1,0 +1,36 @@
+MERIDIAN SUPPLY CO.
+Customer FAQ
+Version 2026.2 | Owner: Customer service
+
+How do I place an order?
+Send a purchase order to orders@meridian.example or order through your account manager. We confirm orders within 1 working day.
+
+How long is a quote valid?
+Quotes are valid for 30 days from the date of the quote.
+
+When will my order arrive?
+Delivery times depend on your delivery zone. Most orders to Iberia and Benelux arrive within 1 to 2 working days. You receive a tracking id when your order is shipped.
+
+How do I track my shipment?
+Use the tracking id in your dispatch email. Tracking ids start with MSH- for deliveries by Meridian Freight.
+
+Can I return a product?
+Yes. Unused products in their original packaging can be returned within 30 days of delivery. Ask customer service for an RMA number before you send anything back.
+
+Is there a restocking fee?
+Yes, for non-defective returns. The Warranty and Returns Policy, section 3.2, gives the rate.
+
+What if my goods arrive damaged?
+Report the damage within 5 working days of delivery, with photos. We collect damaged goods free of charge.
+
+Can I collect my order myself?
+Yes, from the Lisbon, Rotterdam and Casablanca warehouses during goods-in hours. Collection orders are ready 4 hours after confirmation.
+
+Is there a minimum order value?
+Yes. The minimum order value is 50 EUR excluding VAT.
+
+Do you offer volume discounts?
+Yes. Discounts depend on your pricing tier, which is based on your annual spend with Meridian.
+
+What are your opening hours?
+Customer service is open from 08:00 to 18:00, Monday to Friday.

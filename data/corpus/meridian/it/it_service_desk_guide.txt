@@ -1,0 +1,14 @@
+MERIDIAN SUPPLY CO. - IT-RESTRICTED
+IT Service Desk Guide (MER-IT-008)
+
+Contact
+Extension 4400, or servicedesk@meridian.example. Opening hours 07:00 to 19:00, Monday to Friday. Outside these hours, call the on-call number posted at each site entrance for urgent problems only.
+
+Priorities
+P1 - a site or a whole team cannot work: response within 30 minutes.
+P2 - one person cannot work: response within 4 working hours.
+P3 - a problem with a workaround: response within 2 working days.
+P4 - a request for new equipment or access: response within 5 working days.
+
+Access requests
+Access to Restricted systems needs the approval of your line manager and of the system owner.

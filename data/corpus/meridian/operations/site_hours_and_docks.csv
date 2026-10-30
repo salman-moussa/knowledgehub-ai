@@ -1,0 +1,4 @@
+site,goods_in_hours,dispatch_cutoff,dock_count,shifts,safety_contact
+Lisbon,07:00-15:00,14:30,5,06:00-14:00; 14:00-22:00,"Lisbon safety coordinator, ext 2100"
+Rotterdam,07:00-15:00,14:00,6,06:00-14:00; 14:00-22:00,"Rotterdam safety coordinator, ext 3100"
+Casablanca,07:30-15:30,15:00,4,06:00-14:00; 14:00-22:00,"Casablanca safety coordinator, ext 5100"

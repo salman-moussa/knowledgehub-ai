@@ -1,0 +1,15 @@
+MERIDIAN SUPPLY CO.
+Fleet and Carrier Guide (MER-OPS-013)
+Owner: Operations | Version 2026.1
+
+Meridian Freight
+Meridian Freight is Meridian's own delivery service. It delivers from the Lisbon, Rotterdam and Casablanca warehouses to customers in Iberia, Benelux, Central Europe and North Africa.
+
+Tracking
+Every shipment by Meridian Freight has a tracking id that starts with MSH-, for example MSH-4D8P2. Sales and customer service can look up the status and the estimated delivery date in the shipping system.
+
+External carriers
+Deliveries to the Nordics, the UK and Ireland and West Africa use external carriers booked by the dispatch team. These shipments have the carrier's own tracking number.
+
+Delays
+If a shipment is delayed by more than one working day, customer service informs the customer.

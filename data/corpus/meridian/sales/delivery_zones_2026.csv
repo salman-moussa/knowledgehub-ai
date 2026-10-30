@@ -1,0 +1,8 @@
+zone,countries,dispatch_warehouse,lead_time,standard_charge_eur
+Iberia,Portugal; Spain,Lisbon,2 working days,25
+Benelux,Netherlands; Belgium; Luxembourg,Rotterdam,1 working day,20
+Central Europe,Germany; France; Austria,Rotterdam,3 working days,35
+Nordics,Denmark; Sweden; Norway; Finland,Rotterdam,4 working days,45
+UK and Ireland,United Kingdom; Ireland,Rotterdam,4 working days,50
+North Africa,Morocco; Tunisia,Casablanca,3 working days,40
+West Africa,Senegal; Mauritania,Casablanca,6 working days,70

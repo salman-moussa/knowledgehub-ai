@@ -1,0 +1,66 @@
+# KnowledgeHub AI
+
+KnowledgeHub AI is the enterprise knowledge assistant you build during the bootcamp
+*AI-Native Engineering: Building Professional Chatbots & RAG Systems*. It answers questions for
+the employees of **Meridian Supply Co.**, a fictional distributor of industrial safety equipment.
+All documents and data in this repository are synthetic and safe to share.
+
+## Requirements
+
+| Tool | Version |
+|---|---|
+| Git | any recent |
+| uv | 0.9 or later (installs Python 3.14 for you) |
+| Node.js | 24 LTS, with npm (from Session 02) |
+| Docker Desktop or Docker Engine with Compose v2 | from Session 03 |
+
+Check your machine from `backend/`:
+
+```bash
+uv run python ../scripts/doctor.py
+```
+
+## Set up
+
+```bash
+cp .env.example .env          # PowerShell: Copy-Item .env.example .env
+# put your gateway key into LLM_API_KEY in .env (never commit .env)
+cd backend
+uv sync --locked
+uv run pytest -q
+uv run uvicorn app.main:app --reload --port 8000
+```
+
+Open `http://localhost:8000/docs` for Swagger UI. `GET /api/health` returns
+`{"status":"ok","env":"development","version":"0.1.0"}`.
+
+The database (needed from Session 03):
+
+```bash
+docker compose up -d db
+```
+
+## Branches
+
+| Branch | Meaning |
+|---|---|
+| `session-NN-starter` | Start of Lab NN: stubs marked `TODO(lab-NN)` and failing tests that define the lab |
+| `session-NN-solution` | Reference solution of Lab NN; all tests pass |
+| `main` | Final reference (Session 12 solution) |
+
+Tags `sNN-start` and `sNN-end` point to the same commits.
+
+**Catch up** if you fall behind (your own branch stays for grading):
+
+```bash
+git fetch upstream
+git switch -c my-s05 upstream/session-05-starter
+```
+
+## Checks before every push
+
+```bash
+cd backend && uv run pytest -q && uv run ruff check .
+```
+
+Lab instructions are in `labs/`. Rules for AI coding agents are in `AGENTS.md`.
