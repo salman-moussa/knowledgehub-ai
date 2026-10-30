@@ -2,10 +2,19 @@
 
 Run from backend/:  uv run uvicorn app.dev_fake:app --port 8000
 Development backup only. It never calls the gateway and is never used in production or tests.
+
+It also answers POST /v1/embeddings like an OpenAI-compatible gateway, with hashed (not learned) vectors.
+Set LLM_BASE_URL=http://localhost:8001/v1 and run a second copy on port 8001 to embed and search offline.
+These vectors match the synthetic data/cache/embeddings_768.parquet; they do not match course-embed.
 """
 
+import hashlib
+import math
+import re
 import time
 from collections.abc import Iterator
+
+from pydantic import BaseModel
 
 from app.main import app
 from app.services.llm import ChatResult, StreamChunk, Usage, get_llm
@@ -40,3 +49,60 @@ class CannedLLM:
 
 _canned = CannedLLM()
 app.dependency_overrides[get_llm] = lambda: _canned
+
+
+# ---------------------------------------------------------------------------
+# Offline embeddings: feature hashing of words and word 4-grams. Texts that share words or word parts
+# ("protecting", "protection") get nearby vectors; there is no real understanding of meaning.
+# ---------------------------------------------------------------------------
+HASH_MODEL = "dev-fake-hash-v1"
+_STOPWORDS = set(
+    "a an and are as at be by can do for from has have how i if in is it its my of on or our that the their "
+    "this to was we what when which who will with you your".split()
+)
+
+
+def _features(text: str) -> Iterator[str]:
+    for word in re.findall(r"[a-z0-9]+", text.lower()):
+        if word in _STOPWORDS:
+            continue
+        yield word
+        padded = f"<{word}>"
+        for i in range(len(padded) - 3):
+            yield padded[i : i + 4]
+
+
+def hash_embed(text: str, dim: int = 768) -> list[float]:
+    """Deterministic unit vector for text: same text, same vector, on every machine."""
+    counts: dict[str, int] = {}
+    for feature in _features(text):
+        counts[feature] = counts.get(feature, 0) + 1
+    vec = [0.0] * dim
+    for feature, count in counts.items():
+        digest = hashlib.blake2b(feature.encode(), digest_size=8).digest()
+        bucket = int.from_bytes(digest[:4], "little") % dim
+        sign = 1.0 if digest[4] & 1 else -1.0
+        vec[bucket] += sign * (1.0 + math.log(count))
+    norm = math.sqrt(sum(x * x for x in vec))
+    if norm == 0:
+        vec[0], norm = 1.0, 1.0  # a text with only stop words still gets a valid vector
+    return [x / norm for x in vec]
+
+
+class _EmbeddingsRequest(BaseModel):
+    model: str
+    input: list[str] | str
+    dimensions: int = 768
+
+
+@app.post("/v1/embeddings", include_in_schema=False)
+def fake_embeddings(req: _EmbeddingsRequest) -> dict[str, object]:
+    texts = [req.input] if isinstance(req.input, str) else req.input
+    return {
+        "object": "list",
+        "model": HASH_MODEL,
+        "data": [
+            {"object": "embedding", "index": i, "embedding": hash_embed(t, req.dimensions)} for i, t in enumerate(texts)
+        ],
+        "usage": {"prompt_tokens": 0, "total_tokens": 0},
+    }
