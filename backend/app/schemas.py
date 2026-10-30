@@ -1,4 +1,5 @@
 from typing import Literal
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -42,3 +43,18 @@ class UsageOut(BaseModel):
 class ChatResponse(BaseModel):
     reply: str
     usage: UsageOut
+
+
+class IngestRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    path: str = Field(min_length=1, max_length=500, examples=["data/corpus/meridian/hr/remote_work_policy.txt"])
+    kb_name: str = Field(min_length=1, max_length=100, examples=["General"])
+
+
+class IngestResponse(BaseModel):
+    document_id: UUID
+    filename: str
+    status: str  # "indexed", "failed" or "unchanged"
+    chunk_count: int
+    error: str | None
