@@ -75,3 +75,33 @@ class SearchHit(BaseModel):
     section: str | None
     content: str
     score: float             # similarity = 1 - cosine distance
+
+
+class SearchRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    query: str = Field(min_length=1, max_length=2000, examples=["protecting your lungs on a dusty site"])
+    kb_id: UUID
+    mode: Literal["vector", "keyword", "hybrid"] = "vector"
+    top_k: int = Field(default=5, ge=1, le=50)
+    filters: SearchFilters | None = None
+
+    @field_validator("query")
+    @classmethod
+    def query_not_blank(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("query must not be blank")
+        return value
+
+
+class SearchResultItem(SearchHit):
+    rank: int  # 1 = best match
+
+
+class SearchResponse(BaseModel):
+    query: str
+    kb_id: UUID
+    mode: str
+    top_k: int
+    latency_ms: int
+    results: list[SearchResultItem]
