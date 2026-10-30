@@ -15,15 +15,21 @@ EMBEDDING_DIM = 768  # must equal EMBEDDING_DIM in .env; changing it = new migra
 
 
 def upgrade() -> None:
-    # 1. CREATE EXTENSION IF NOT EXISTS vector
-    # 2. chunks.embedding vector(EMBEDDING_DIM), nullable
-    # 3. chunks.tsv tsvector GENERATED ALWAYS AS (to_tsvector('english', content)) STORED
-    # 4. chunks_embedding_hnsw_idx: USING hnsw (embedding vector_cosine_ops)
-    #    WITH (m = 16, ef_construction = 64)
-    # 5. chunks_tsv_gin_idx: USING gin (tsv)
-    raise NotImplementedError  # TODO(lab-04): one op.execute(...) per statement
+    op.execute("CREATE EXTENSION IF NOT EXISTS vector")
+    op.execute(f"ALTER TABLE chunks ADD COLUMN embedding vector({EMBEDDING_DIM})")
+    op.execute(
+        "ALTER TABLE chunks ADD COLUMN tsv tsvector "
+        "GENERATED ALWAYS AS (to_tsvector('english', content)) STORED"
+    )
+    op.execute(
+        "CREATE INDEX chunks_embedding_hnsw_idx ON chunks "
+        "USING hnsw (embedding vector_cosine_ops) WITH (m = 16, ef_construction = 64)"
+    )
+    op.execute("CREATE INDEX chunks_tsv_gin_idx ON chunks USING gin (tsv)")
 
 
 def downgrade() -> None:
-    # Drop 5, 4, 3, 2 in that order. Keep the extension.
-    raise NotImplementedError  # TODO(lab-04)
+    op.execute("DROP INDEX IF EXISTS chunks_tsv_gin_idx")
+    op.execute("DROP INDEX IF EXISTS chunks_embedding_hnsw_idx")
+    op.execute("ALTER TABLE chunks DROP COLUMN IF EXISTS tsv")
+    op.execute("ALTER TABLE chunks DROP COLUMN IF EXISTS embedding")
