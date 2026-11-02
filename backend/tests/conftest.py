@@ -35,6 +35,7 @@ from app.services.llm import ChatResult, StreamChunk, ToolCall, Usage, get_llm  
 from app.services.retrieval import vector  # noqa: E402
 from app.services.security import rbac  # noqa: E402
 from app.services.security.auth import create_access_token, get_current_user, get_optional_user  # noqa: E402
+from app.services.security.ratelimit import limiter  # noqa: E402
 
 
 class FakeLLM:
@@ -254,6 +255,12 @@ def fake_embed(texts: list[str]) -> list[list[float]]:
         norm = math.sqrt(sum(x * x for x in vec)) or 1.0
         vectors.append([x / norm for x in vec] if any(vec) else [1.0] + [0.0] * (DIM - 1))
     return vectors
+
+
+@pytest.fixture(autouse=True)
+def reset_limiter() -> None:
+    """Session 10: the rate limiter counts in memory; every test starts with empty buckets."""
+    limiter.reset()
 
 
 @pytest.fixture(autouse=True)
