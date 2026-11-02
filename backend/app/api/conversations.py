@@ -25,6 +25,7 @@ from app.services import llm, memory, rag
 from app.services.embeddings import EmbeddingError
 from app.services.security import rbac
 from app.services.security.auth import get_current_user
+from app.services.security.ratelimit import chat_rate_limit
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/conversations", tags=["conversations"])
@@ -115,7 +116,7 @@ def post_message(
     conversation: Conversation = Depends(readable_conversation),
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
-    # TODO(lab-10) P3: _: None = Depends(chat_rate_limit) (the same bucket as /api/chat/stream)
+    _: None = Depends(chat_rate_limit),  # the same bucket as /api/chat/stream
 ) -> Iterator[ServerSentEvent]:
     """Owner check (dependency), history from the database, window, rewrite, store the user message, stream the
     answer, store the assistant message. Ends with exactly one done event or one error event."""

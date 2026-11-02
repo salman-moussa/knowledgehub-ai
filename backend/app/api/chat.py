@@ -25,6 +25,7 @@ from app.services.llm import (
 from app.services.security import rbac
 from app.services.security.auth import NOT_AUTHENTICATED, get_optional_user
 from app.services.security.guards import SentenceBuffer
+from app.services.security.ratelimit import chat_rate_limit
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["chat"])
@@ -88,6 +89,7 @@ def chat_stream(
     llm: LLMService = Depends(get_llm),
     db: Session = Depends(get_db),
     allowed_kb_ids: list[UUID] | None = Depends(rag_access),
+    _: None = Depends(chat_rate_limit),  # after rag_access: a 401 wins over a 429
 ) -> Iterator[ServerSentEvent]:
     if req.kb_id is not None and allowed_kb_ids is not None:
         yield from rag_stream(db, llm, req.messages[-1].content, req.kb_id, allowed_kb_ids)

@@ -14,11 +14,15 @@ from app.config import settings
 
 
 def user_or_ip(request: Request) -> str:
-    # TODO(lab-10): if the Authorization header is "Bearer <token>", decode it with
-    # jwt.decode(token, settings.jwt_secret.get_secret_value(), algorithms=["HS256"])
-    # and return f"user:{payload['sub']}". On any jwt.InvalidTokenError or missing sub,
-    # fall back to f"ip:{get_remote_address(request)}".
-    raise NotImplementedError("TODO(lab-10) P3: user_or_ip")
+    """The bucket key: "user:<id>" from a valid bearer token, otherwise "ip:<client address>"."""
+    auth = request.headers.get("authorization", "")
+    if auth.lower().startswith("bearer "):
+        try:
+            payload = jwt.decode(auth[7:], settings.jwt_secret.get_secret_value(), algorithms=["HS256"])
+            return f"user:{payload['sub']}"
+        except (jwt.InvalidTokenError, KeyError):
+            pass
+    return f"ip:{get_remote_address(request)}"
 
 
 # key_style="endpoint": the bucket is the dependency, so both chat endpoints (and every conversation id) share it
