@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
@@ -186,3 +187,46 @@ class RagAnswerResponse(BaseModel):
     cost_usd: float
     latency_ms: int
     debug: RagDebug | None = None
+
+
+# Conversations (Session 7, Prompt F1)
+class ConversationCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    kb_id: UUID
+    title: str | None = Field(default=None, max_length=200)
+
+
+class ConversationOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    kb_id: UUID
+    title: str | None
+    updated_at: datetime
+
+
+class MessageIn(BaseModel):
+    """Only the new message. History is loaded from the database, never taken from the client."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    content: str = Field(min_length=1, max_length=MAX_CHARS)
+
+    @field_validator("content")
+    @classmethod
+    def content_not_blank(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("content must not be blank")
+        return value
+
+
+class MessageOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    role: Literal["user", "assistant", "tool"]
+    content: str
+    rewritten_query: str | None
+    citations: list[Citation] | None
+    created_at: datetime

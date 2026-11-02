@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app import __version__
-from app.api import chat, documents, health, rag, search
+from app.api import chat, conversations, documents, health, rag, search
 from app.config import get_settings
 from app.logging_setup import RequestLogMiddleware, setup_logging
 
@@ -22,5 +22,6 @@ app.include_router(health.router, prefix="/api")
 app.include_router(chat.router, prefix="/api")
 app.include_router(search.router, prefix="/api")
 app.include_router(rag.router, prefix="/api")
+app.include_router(conversations.router, prefix="/api")
 if settings.app_env == "development":
     app.include_router(documents.router, prefix="/api")  # dev-only POST /api/ingest
