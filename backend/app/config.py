@@ -30,6 +30,9 @@ class Settings(BaseSettings):
     # Hypothetical prices in USD per million tokens, used only to compare runs (the gateway report is the truth)
     price_input_per_mtok: float = 0.10
     price_output_per_mtok: float = 0.40
+    # Conversation memory (Session 7): the history window sent with each follow-up
+    history_token_budget: int = 1500
+    history_max_messages: int = 12
 
     @property
     def cors_origin_list(self) -> list[str]:
@@ -39,3 +42,10 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     return Settings()  # type: ignore[call-arg]  # values come from the environment and .env
+
+
+def __getattr__(name: str) -> Settings:
+    """`from app.config import settings` works too: it returns the same cached object as get_settings()."""
+    if name == "settings":
+        return get_settings()
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

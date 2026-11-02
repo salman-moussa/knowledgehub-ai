@@ -86,13 +86,16 @@ class LLMService:
         self.client = client
         self.model = model
 
-    def chat(self, messages: list[dict[str, str]], temperature: float = 0.2) -> ChatResult:
+    def chat(
+        self, messages: list[dict[str, str]], temperature: float = 0.2, max_tokens: int | None = None
+    ) -> ChatResult:
         start = time.perf_counter()
         try:
             response = self.client.chat.completions.create(
                 model=self.model,
                 messages=messages,  # type: ignore[arg-type]
                 temperature=temperature,
+                max_tokens=openai.omit if max_tokens is None else max_tokens,
             )
         except openai.OpenAIError as exc:
             raise _translate(exc) from exc
@@ -149,3 +152,8 @@ def get_llm() -> LLMService:
         max_retries=1,
     )
     return LLMService(client, model=settings.chat_model)
+
+
+def chat(messages: list[dict[str, str]], temperature: float = 0.2, max_tokens: int | None = None) -> ChatResult:
+    """Module-level shortcut for code outside a request (memory.rewrite_query): get_llm().chat(...)."""
+    return get_llm().chat(messages, temperature=temperature, max_tokens=max_tokens)
