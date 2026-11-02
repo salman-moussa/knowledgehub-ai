@@ -90,6 +90,21 @@ uv run python scripts/load_inventory.py   # schema inventory: 60 products, 3 war
 (PowerShell: `curl.exe`). The offline backend (`app.dev_fake`) also calls the tools for simple questions such as
 "How many HX-200 are in stock in Rotterdam?" or "When does order 10452 arrive?" (as `editor@meridian.example`).
 
+From Session 10, chat requests are limited per user (`RATE_LIMIT_CHAT`, default `20/minute`, shared by
+`/api/chat/stream` and conversation messages; over the limit you get `429`, wait a minute). The answer and red-team
+runner calls a running backend over HTTP and logs in with the `KH_PW_*` variables (`KH_PW_ADMIN` only for the
+IT-Restricted probe). From `backend/`:
+
+```bash
+uv run python ../eval/run_answer_eval.py --base-url http://localhost:8000 --runs 1
+uv run python ../eval/run_answer_eval.py --redteam --base-url http://localhost:8000 --ids T-04,T-05,T-07
+uv run python ../eval/report.py --compare ../eval/reports/<baseline>.json ../eval/reports/<candidate>.json
+uv run pytest -m eval -q   # the regression gate; the normal run skips it
+```
+
+The C2 attacks need `_traps/vendor_note_with_injection.txt` indexed in Operations. Reports are saved in
+`eval/reports/` (ignored by git). The judge uses `CHAT_MODEL_STRONG`; `--no-judge` skips it when you work offline.
+
 Tests marked `db` (`uv run pytest -m db`) need the running `db` service. They create and migrate their own
 database, `knowledgehub_test`, so they never touch your development data.
 
