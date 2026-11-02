@@ -3,6 +3,8 @@
 Every route with {conversation_id} depends on owned_conversation(): the single owner check. A conversation of
 another user and a missing one give the same 404, so the response never confirms that an id exists.
 Message content is never logged: only ids, lengths, counts and error codes.
+Session 8: the answer may use live data tools (by the user's role); each executed call is sent as a `tool_call`
+event before the answer and stored in messages.tool_calls of the assistant message.
 """
 
 import logging
@@ -99,6 +101,7 @@ def post_message(
     body: MessageIn,
     conversation: Conversation = Depends(owned_conversation),
     db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
 ) -> Iterator[ServerSentEvent]:
     """Owner check (dependency), history from the database, window, rewrite, store the user message, stream the
     answer, store the assistant message. Ends with exactly one done event or one error event."""
@@ -125,12 +128,16 @@ def post_message(
     parts: list[str] = []
     answer: str | None = None
     citations: list[dict[str, Any]] = []
+    tool_calls: list[dict[str, Any]] = []
     usage: dict[str, Any] = {}
     try:
         for kind, payload in rag.stream_answer(
-            body.content, conversation.kb_id, history=recent, retrieval_query=rewritten
+            body.content, conversation.kb_id, history=recent, retrieval_query=rewritten, user=user
         ):
-            if kind == "token":
+            if kind == "tool_call":
+                tool_calls.append(payload)
+                yield ServerSentEvent(event="tool_call", data=payload)
+            elif kind == "token":
                 parts.append(payload)
                 yield ServerSentEvent(event="token", data={"text": payload})
             elif kind == "answer":
@@ -154,7 +161,7 @@ def post_message(
     content = answer if answer is not None else "".join(parts)  # the validated text, as in /api/chat/stream
     assistant_message = Message(
         conversation_id=conversation.id, role="assistant", content=content,
-        citations=citations, model=get_settings().chat_model, **usage,
+        citations=citations, tool_calls=tool_calls or None, model=get_settings().chat_model, **usage,
     )
     db.add(assistant_message)
     conversation.updated_at = func.now()

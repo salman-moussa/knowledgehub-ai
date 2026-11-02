@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Literal
+from typing import Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -229,4 +229,5 @@ class MessageOut(BaseModel):
     content: str
     rewritten_query: str | None
     citations: list[Citation] | None
+    tool_calls: list[dict[str, Any]] | None = None  # Session 8: {"id", "name", "arguments", "ok", "error", "iteration"}
     created_at: datetime

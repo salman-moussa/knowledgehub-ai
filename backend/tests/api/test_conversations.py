@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from app.models import Message
 from app.schemas import RetrievalConfig, SearchHit
 from app.services.retrieval import hybrid
+from app.services.tools import registry
 from tests.conftest import as_user
 from tests.test_chat_stream import parse_sse
 
@@ -114,6 +115,8 @@ def test_post_message_streams_and_stores_rewrite(
         return [hit.model_copy(update={"vector_score": 0.8})]
 
     monkeypatch.setattr(hybrid, "retrieve", fake_retrieve)
+    # A turn without tools streams token by token (Session 7); a tool turn (Session 8) sends one token.
+    monkeypatch.setattr(registry, "schemas_for", lambda role: [])
     fake_llm.reply = rewrite  # the rewrite call (llm.chat)
     fake_llm.tokens = ["The HX-200 respirator ", "has a 12-month warranty [1]."]  # the answer (stream_chat)
 
