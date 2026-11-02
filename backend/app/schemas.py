@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any, Literal
 from uuid import UUID
 
@@ -276,3 +276,27 @@ class DocumentOut(BaseModel):
     page_count: int | None
     created_at: datetime
     indexed_at: datetime | None
+
+
+# Usage and cost (Session 10, Prompt F.1). Aggregates only: no message content, no questions, no KB names.
+class UsageTotals(BaseModel):
+    requests: int
+    tokens_in: int
+    tokens_out: int
+    cost_usd: float          # estimated from PRICE_*_PER_MTOK; the gateway report is authoritative
+    latency_ms_avg: float
+    latency_ms_p95: float
+
+
+class UsageRow(UsageTotals):
+    day: date                # calendar day in UTC
+    user_id: UUID
+    email: str
+
+
+class UsageReport(BaseModel):
+    from_date: date
+    to_date: date
+    rows: list[UsageRow]     # newest day first, then highest cost
+    totals: UsageTotals
+    note: str
