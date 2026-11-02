@@ -27,7 +27,8 @@ def build_debug(outcome: rag.RagOutcome, top_k: int) -> RagDebug:
         prompt_version=rag.prompt_version(),
         top_k=top_k,
         hits=[
-            RagDebugHit(chunk_id=h.chunk_id, filename=h.filename, page_start=h.page_start, score=round(h.score, 4))
+            RagDebugHit(chunk_id=h.chunk_id, filename=h.filename, page_start=h.page_start, score=round(h.score, 4),
+                        vector_score=None if h.vector_score is None else round(h.vector_score, 4))
             for h in outcome.prepared.hits
         ],
         context_sources=[s.n for s in context.sources] if context else [],

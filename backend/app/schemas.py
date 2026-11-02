@@ -157,7 +157,8 @@ class RagDebugHit(BaseModel):
     chunk_id: int
     filename: str
     page_start: int | None
-    score: float
+    score: float                       # retrieval score (RRF with hybrid retrieval, Session 6)
+    vector_score: float | None = None  # similarity used by the low_score gate
 
 
 class RagDebug(BaseModel):

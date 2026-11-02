@@ -1,6 +1,7 @@
 """rag.prepare(), rag.finalize() and rag.answer() with a fake search and the FakeLLM (Lab 05, steps 3 and 5).
 
-vector.search is replaced, so there is no database and no embedding call. The fake_llm fixture is passed as `llm`.
+hybrid.retrieve is replaced (Lab 06: RAG uses hybrid retrieval), so there is no database and no embedding call.
+The fake_llm fixture is passed as `llm`.
 """
 
 from uuid import UUID, uuid4
@@ -8,10 +9,10 @@ from uuid import UUID, uuid4
 import pytest
 
 from app.config import get_settings
-from app.schemas import Citation, SearchFilters, SearchHit
+from app.schemas import Citation, RetrievalConfig, SearchHit
 from app.services import rag
 from app.services.rag import ABSTENTION
-from app.services.retrieval import vector
+from app.services.retrieval import hybrid
 from app.services.retrieval.context import BuiltContext, ContextSource
 
 KB_ID = uuid4()
@@ -20,15 +21,17 @@ QUESTION = "How many unused annual leave days can I carry over to next year?"
 
 @pytest.fixture
 def search_calls(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, object]]:
-    """Replace vector.search with a fake that returns HITS and records its arguments."""
+    """Replace hybrid.retrieve with a fake that returns HITS and records its arguments.
+
+    Like the real hybrid search, it keeps each hit's similarity in vector_score (the low_score gate reads it).
+    """
     calls: list[dict[str, object]] = []
 
-    def fake_search(db: object, query: str, kb_id: UUID, top_k: int = 5,
-                    filters: SearchFilters | None = None, *, embed: object = None) -> list[SearchHit]:
+    def fake_retrieve(db: object, query: str, kb_id: UUID, top_k: int, config: RetrievalConfig) -> list[SearchHit]:
         calls.append({"query": query, "kb_id": kb_id, "top_k": top_k})
-        return list(HITS[:top_k])
+        return [h.model_copy(update={"vector_score": h.score}) for h in HITS[:top_k]]
 
-    monkeypatch.setattr(vector, "search", fake_search)
+    monkeypatch.setattr(hybrid, "retrieve", fake_retrieve)
     return calls
 
 
@@ -128,3 +131,12 @@ def test_finalize_returns_citation_objects(context: BuiltContext) -> None:
         (2, 418, "leave_policy_2026.docx", None),
     ]
     assert final.citations[0].document_id == HITS[0].document_id
+
+
+def test_gate_uses_vector_score_not_rrf_score(make_hit, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Lab 06: RRF scores (about 0.03) never pass the gate by themselves; keyword-only hits are not evidence."""
+    fused = [make_hit(212, score=0.0328).model_copy(update={"vector_score": 0.74})]
+    keyword_only = [make_hit(7, score=0.0164)]  # vector_score None
+    for hits, reason in [(fused, None), (keyword_only, "low_score")]:
+        monkeypatch.setattr(hybrid, "retrieve", lambda *args, hits=hits: hits)
+        assert rag.prepare(None, QUESTION, KB_ID).abstain_reason == reason  # type: ignore[arg-type]

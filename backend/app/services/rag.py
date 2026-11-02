@@ -11,14 +11,18 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
-from app.schemas import Citation, SearchHit
+from app.schemas import Citation, RetrievalConfig, SearchHit
 from app.services.llm import ChatResult, LLMService
-from app.services.retrieval import vector
+from app.services.retrieval import hybrid
 from app.services.retrieval.context import BuiltContext, build_context, validate_citations
 
 PROMPTS_DIR = Path(__file__).resolve().parents[1] / "prompts"
 
 ABSTENTION = "I could not find this in the selected knowledge base."
+
+# Retrieval used for RAG answers (Lab 06, Standard tier): hybrid, c600, candidate_k 20, equal weights, "any".
+# Session 7 replaces it with the course default chosen from the decision records.
+RAG_RETRIEVAL = RetrievalConfig(squad="rag-default", mode="hybrid")
 
 
 @dataclass(frozen=True)
@@ -67,8 +71,10 @@ def build_messages(question: str, context: BuiltContext) -> list[dict[str, str]]
 
 def prepare(db: Session, question: str, kb_id: UUID, top_k: int | None = None) -> Prepared:
     settings = get_settings()
-    hits = vector.search(db, question, kb_id, top_k=top_k or settings.rag_top_k)
-    if not hits or hits[0].score < settings.rag_min_score:
+    hits = hybrid.retrieve(db, question, kb_id, top_k or settings.rag_top_k, RAG_RETRIEVAL)
+    # RRF scores only order the hits. The gate needs a similarity, and a keyword match alone is not evidence.
+    best = max((h.vector_score or 0.0 for h in hits), default=0.0)
+    if best < settings.rag_min_score:
         return Prepared(hits, None, [], "low_score")
     context = build_context(hits, settings.rag_context_budget_tokens)
     if not context.sources:
