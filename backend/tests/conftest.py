@@ -7,6 +7,7 @@ os.environ["LLM_API_KEY"] = "sk-test-not-real"                  # dummy value, n
 os.environ["TIKTOKEN_CACHE_DIR"] = str(Path(__file__).parent / "fixtures" / "tiktoken")
 
 from collections.abc import Callable, Iterator  # noqa: E402
+from typing import Any  # noqa: E402
 from uuid import NAMESPACE_URL, UUID, uuid4, uuid5  # noqa: E402
 
 import pytest  # noqa: E402
@@ -24,11 +25,15 @@ from app.main import app  # noqa: E402
 from app.models import Conversation, Message, User  # noqa: E402
 from app.schemas import SearchHit  # noqa: E402
 from app.services import llm as llm_module  # noqa: E402
-from app.services.llm import ChatResult, StreamChunk, Usage, get_llm  # noqa: E402
+from app.services.llm import ChatResult, StreamChunk, ToolCall, Usage, get_llm  # noqa: E402
 
 
 class FakeLLM:
-    """Stands in for LLMService. Set .reply, .tokens, .error or .stream_error_at before sending a request."""
+    """Stands in for LLMService. Set .reply, .tokens, .error or .stream_error_at before sending a request.
+
+    Tools (Session 8): every chat() call that offers tools takes the next list from .tool_rounds and returns those
+    tool calls (no text); when .tool_rounds is empty it returns .reply. .tools records the tools of every chat() call.
+    """
 
     def __init__(self) -> None:
         self.reply = "Hello from the fake model."
@@ -37,20 +42,26 @@ class FakeLLM:
         self.temperatures: list[float] = []
         self.tokens: list[str] = ["Hello", " from the", " fake model."]
         self.stream_error_at: int | None = None
+        self.tool_rounds: list[list[ToolCall]] = []
+        self.tools: list[list[dict[str, Any]] | None] = []
 
     def chat(
-        self, messages: list[dict[str, str]], temperature: float = 0.2, max_tokens: int | None = None
+        self,
+        messages: list[dict[str, Any]],
+        temperature: float = 0.2,
+        max_tokens: int | None = None,
+        tools: list[dict[str, Any]] | None = None,
     ) -> ChatResult:
         self.calls.append(list(messages))
         self.temperatures.append(temperature)
+        self.tools.append(tools)
         if self.error is not None:
             raise self.error
-        return ChatResult(
-            reply=self.reply,
-            usage=Usage(prompt_tokens=12, completion_tokens=8, total_tokens=20),
-            model="course-chat",
-            latency_ms=5,
-        )
+        usage = Usage(prompt_tokens=12, completion_tokens=8, total_tokens=20)
+        if tools and self.tool_rounds:
+            return ChatResult(reply="", usage=usage, model="course-chat", latency_ms=5,
+                              tool_calls=self.tool_rounds.pop(0))
+        return ChatResult(reply=self.reply, usage=usage, model="course-chat", latency_ms=5)
 
     def stream_chat(self, messages: list[dict[str, str]], temperature: float = 0.2) -> Iterator[StreamChunk]:
         """Yield .tokens one by one. With .error set, raise it at index .stream_error_at (or before the first token)."""

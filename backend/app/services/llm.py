@@ -6,9 +6,9 @@ The upstream error text is never shown to users.
 
 import time
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import lru_cache
-from typing import cast
+from typing import Any, cast
 
 import openai
 from openai import OpenAI
@@ -45,12 +45,31 @@ class Usage:
 
 
 @dataclass(frozen=True)
+class ToolCall:
+    """One function call the model asks for (Session 8). `arguments` is the raw JSON text, validated by the registry."""
+
+    id: str
+    name: str
+    arguments: str
+
+
+@dataclass(frozen=True)
 class ChatResult:
     reply: str
     usage: Usage
     model: str
     latency_ms: int
     cost_usd: float = 0.0  # estimated from hypothetical rates in settings (Session 5)
+    tool_calls: list[ToolCall] = field(default_factory=list)  # only when tools were offered (Session 8)
+
+
+@dataclass(frozen=True)
+class LLMResult:
+    """What llm.chat() returns (Session 8): the text, or the tool calls the model wants first, and the usage."""
+
+    text: str | None = None
+    tool_calls: list[ToolCall] = field(default_factory=list)
+    usage: Usage = Usage(0, 0, 0)
 
 
 def estimate_cost(usage: Usage) -> float:
@@ -87,7 +106,11 @@ class LLMService:
         self.model = model
 
     def chat(
-        self, messages: list[dict[str, str]], temperature: float = 0.2, max_tokens: int | None = None
+        self,
+        messages: list[dict[str, Any]],
+        temperature: float = 0.2,
+        max_tokens: int | None = None,
+        tools: list[dict[str, Any]] | None = None,
     ) -> ChatResult:
         start = time.perf_counter()
         try:
@@ -96,6 +119,7 @@ class LLMService:
                 messages=messages,  # type: ignore[arg-type]
                 temperature=temperature,
                 max_tokens=openai.omit if max_tokens is None else max_tokens,
+                tools=tools if tools else openai.omit,  # type: ignore[arg-type]  # never send an empty list
             )
         except openai.OpenAIError as exc:
             raise _translate(exc) from exc
@@ -106,12 +130,19 @@ class LLMService:
             completion_tokens=raw.completion_tokens if raw else 0,
             total_tokens=raw.total_tokens if raw else 0,
         )
+        message = response.choices[0].message
+        tool_calls = [
+            ToolCall(id=call.id, name=call.function.name, arguments=call.function.arguments)
+            for call in message.tool_calls or []
+            if call.type == "function"
+        ]
         return ChatResult(
-            reply=response.choices[0].message.content or "",
+            reply=message.content or "",
             usage=usage,
             model=response.model or self.model,
             latency_ms=latency_ms,
             cost_usd=estimate_cost(usage),
+            tool_calls=tool_calls,
         )
 
     def stream_chat(self, messages: list[dict[str, str]], temperature: float = 0.2) -> Iterator[StreamChunk]:
@@ -154,6 +185,16 @@ def get_llm() -> LLMService:
     return LLMService(client, model=settings.chat_model)
 
 
-def chat(messages: list[dict[str, str]], temperature: float = 0.2, max_tokens: int | None = None) -> ChatResult:
-    """Module-level shortcut for code outside a request (memory.rewrite_query): get_llm().chat(...)."""
-    return get_llm().chat(messages, temperature=temperature, max_tokens=max_tokens)
+def chat(
+    messages: list[dict[str, Any]],
+    temperature: float = 0.2,
+    max_tokens: int | None = None,
+    tools: list[dict[str, Any]] | None = None,
+) -> LLMResult:
+    """Module-level call for code outside a request (query rewriting, the tool dispatcher): get_llm().chat(...).
+
+    With `tools` (JSON schemas) the model may answer with tool calls instead of text: result.tool_calls.
+    An empty or missing tools list is not sent at all.
+    """
+    result = get_llm().chat(messages, temperature=temperature, max_tokens=max_tokens, tools=tools)
+    return LLMResult(text=result.reply or None, tool_calls=list(result.tool_calls), usage=result.usage)

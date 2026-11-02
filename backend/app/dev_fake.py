@@ -13,6 +13,7 @@ import math
 import re
 import time
 from collections.abc import Iterator
+from typing import Any
 
 from pydantic import BaseModel
 
@@ -57,7 +58,11 @@ class CannedLLM:
         return Usage(prompt_tokens=prompt, completion_tokens=completion, total_tokens=prompt + completion)
 
     def chat(
-        self, messages: list[dict[str, str]], temperature: float = 0.2, max_tokens: int | None = None
+        self,
+        messages: list[dict[str, Any]],
+        temperature: float = 0.2,
+        max_tokens: int | None = None,
+        tools: list[dict[str, Any]] | None = None,
     ) -> ChatResult:
         reply = self._reply(messages)
         usage = self._usage(messages, reply)

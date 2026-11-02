@@ -75,7 +75,7 @@ def rewrite_query(question: str, history: list[ChatMessage]) -> str:
         logger.warning("rewrite_failed", extra={"error": type(exc).__name__})
         return question
 
-    text = (result.reply or "").strip()
+    text = (result.text or "").strip()
     rewritten = text.splitlines()[0].strip().strip('"') if text else ""
     if not rewritten or len(rewritten) > MAX_REWRITE_CHARS:
         logger.warning("rewrite_rejected", extra={"length": len(rewritten)})
