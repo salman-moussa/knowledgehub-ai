@@ -1,0 +1,90 @@
+ENGINEERING OBJECTIVE
+Implement the document lifecycle endpoints of KnowledgeHub: upload with background
+ingestion, list with status, delete, and reindex, following the state machine below.
+
+PROJECT CONTEXT
+- FastAPI backend in backend/app, SQLAlchemy 2 (sync Session) with psycopg 3, PostgreSQL + pgvector.
+- Tables: documents(id, kb_id, filename, mime_type, sha256, version, status, error, page_count,
+  uploaded_by, created_at, indexed_at, supersedes_id) and chunks(..., document_id ON DELETE CASCADE).
+  documents.status is one of: pending, processing, indexed, failed, deleted.
+- Existing code to reuse, do not rewrite:
+  - app/services/security/auth.py: get_current_user
+  - app/services/security/rbac.py: require_role(*roles), allowed_kb_ids(user, db), require_kb_access(kb_id, allowed)
+  - app/services/security/guards.py: validate_upload(filename, data, max_mb) -> CheckedUpload(filename, mime_type, extension)
+  - app/services/ingestion/pipeline.py: build_chunks(path, mime_type) (extract, clean, chunk; raises ExtractionError(code=...))
+  - app/services/embeddings.py: embed_texts(texts) (batched, retries)
+  - app/services/retrieval/vector.py: store_chunks(db, document, chunks, vectors) (inserts, does not commit)
+  - app/db.py: get_db (request dependency) and SessionLocal (session factory)
+  - app/config.py: settings.max_upload_mb, settings.upload_dir
+- Stubs that return 501 today: app/api/documents.py, app/api/kbs.py (list documents),
+  app/services/ingestion/jobs.py.
+
+CONSTRAINTS
+- Use FastAPI BackgroundTasks. No new dependencies, no queue, no Celery.
+- Sync endpoints (def, not async def), because the Session is synchronous.
+- Raw SQL is not required here; SQLAlchemy Core update()/delete() with where() is preferred.
+- Follow the error body contract: HTTPException(detail={"code": ..., "message": ...}), which FastAPI returns as {"detail": {"code": ..., "message": ...}}.
+- Do not modify files outside the list in FILES EXPECTED TO CHANGE.
+
+REQUIRED IMPLEMENTATION
+1. POST /api/kbs/{kb_id}/documents (multipart field "file"), dependency require_role("editor", "admin").
+   - require_kb_access(kb_id, allowed_kb_ids(user, db)) -> 403 if not allowed.
+   - Read at most settings.max_upload_mb * 1024 * 1024 + 1 bytes from file.file; call validate_upload.
+   - Compute sha256; if a non-deleted document in the same KB has the same sha256, return 409 with
+     detail {"code": "duplicate", "message": ..., "document_id": "<existing id>"}.
+   - Insert the documents row (status pending, version 1, uploaded_by user.id), flush to get the id,
+     write the bytes to settings.upload_dir / f"{doc.id}{extension}", commit,
+     then background_tasks.add_task(ingest_document_job, doc.id). Return 202 with DocumentOut.
+2. GET /api/kbs/{kb_id}/documents: any authenticated user with KB access may list (403 otherwise);
+   exclude status deleted; order by created_at desc. Editors and employees see the same list.
+3. DELETE /api/documents/{document_id}, require_role("editor", "admin"):
+   - 404 if the document does not exist, is deleted, or its kb_id is not in allowed_kb_ids.
+   - Conditional update status -> deleted WHERE status IN ('pending','indexed','failed');
+     0 rows -> 409 {"code": "document_busy"}.
+   - In the same transaction delete its chunks. Commit. Then remove the stored file (ignore if missing).
+   - Return 204.
+4. POST /api/documents/{document_id}/reindex, require_role("editor", "admin"):
+   - Same 404 rules. Conditional update status -> pending, error -> NULL
+     WHERE status IN ('indexed','failed'); 0 rows -> 409. Commit, queue the job, return 202.
+5. app/services/ingestion/jobs.py: ingest_document_job(document_id: UUID) -> None
+   - Opens its OWN session with SessionLocal(); never receives the request session.
+   - Claims the row: UPDATE status = 'processing' WHERE id = :id AND status = 'pending'; if 0 rows, return.
+   - build_chunks -> embed_texts -> delete old chunks of this document -> store_chunks ->
+     status indexed, indexed_at = now(), page_count; one commit at the end.
+   - On ExtractionError: rollback, status failed, error = f"{exc.code}: {exc.message}".
+   - On any other exception: rollback, status failed, error = "internal_error: see server logs",
+     logger.exception with document_id. Never leave a row in processing.
+6. app/main.py lifespan (startup): UPDATE documents SET status = 'failed',
+   error = 'interrupted: server restarted; reindex to retry' WHERE status IN ('pending', 'processing').
+
+SECURITY REQUIREMENTS
+- Never use the client filename as a path. The stored file name is the document id plus extension.
+- Never return stack traces or exception text from unknown errors to the client.
+- The employee role must get 403 on upload, delete and reindex. An editor without access to a KB
+  must get 403 on upload and 404 on delete/reindex of that KB's documents.
+- Log document_id, kb_id, user id and status changes; never log file contents.
+
+ACCEPTANCE CRITERIA
+- Upload of a valid PDF returns 202 and the document reaches indexed; a scanned PDF reaches failed
+  with an error starting "no_text_layer".
+- Uploading the same bytes twice to the same KB returns 409 the second time.
+- Delete of an indexed document returns 204; its chunks are gone; it disappears from the list.
+- Delete during processing returns 409. Reindex of a pending document returns 409.
+- Reindex returns 202 and the chunk count afterwards equals the count before (no duplicates).
+
+TESTS
+- Make tests/test_documents_api.py pass (already written; do not edit it).
+- Add tests/test_ingestion_job.py with: job ignores a document that is no longer pending;
+  job sets failed on ExtractionError; job sets failed on an embedding exception
+  (monkeypatch embed_texts to raise); reindex replaces chunks instead of adding.
+  Use the fake embedder fixture from tests/conftest.py, not the real gateway.
+
+FILES EXPECTED TO CHANGE
+backend/app/api/documents.py, backend/app/api/kbs.py, backend/app/services/ingestion/jobs.py,
+backend/app/main.py (lifespan only), backend/app/schemas.py (DocumentOut if missing),
+backend/tests/test_ingestion_job.py (new).
+
+PROCESS
+First explain your plan and list files you will change. Wait for my approval before editing.
+Do not delete or rewrite unrelated code without asking. After implementing, run the tests
+(uv run pytest -q) and show results.

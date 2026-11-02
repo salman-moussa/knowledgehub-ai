@@ -1,0 +1,64 @@
+ENGINEERING OBJECTIVE
+Build the KnowledgeHub admin page that lets editors and admins manage documents per knowledge
+base: list, upload, watch status, delete and reindex. Compose the provided components.
+
+PROJECT CONTEXT
+- React + TypeScript (strict) + Vite + Tailwind v4, Vitest + React Testing Library.
+- Provided components in frontend/src/components/admin/ (use them, do not modify them):
+  KbList({kbs, selectedId, onSelect}), DocumentTable({documents, onDelete, onReindex, busyIds}),
+  UploadDropzone({onFiles, disabled, maxMb}), StatusBadge({status}).
+- Common components: Spinner, ErrorBanner, EmptyState in frontend/src/components/common/.
+- frontend/src/api/client.ts has apiFetch<T>(path, init) that adds the bearer token and
+  throws ApiError(status, code, message) for non-2xx responses.
+- Backend endpoints: GET /api/kbs, GET /api/kbs/{id}/documents, POST /api/kbs/{id}/documents
+  (multipart "file", returns 202 DocumentOut), DELETE /api/documents/{id} (204),
+  POST /api/documents/{id}/reindex (202). Status values: pending, processing, indexed, failed, deleted.
+- frontend/src/pages/AdminPage.tsx is a stub. useAuth() returns {user} with user.role.
+
+CONSTRAINTS
+- Function components and hooks only. No new npm dependencies. No UI kit.
+- Put data fetching and polling in a new hook frontend/src/hooks/useDocuments.ts.
+- Poll GET /api/kbs/{id}/documents every 2000 ms ONLY while at least one document is pending or
+  processing. Use setTimeout chained after each response, not setInterval. Clean up on unmount
+  and when the selected KB changes. Ignore responses for a KB that is no longer selected.
+- Responsive: usable at 390 px and 1440 px (stack KbList above the table on small screens).
+- Accessible: the upload result and errors are announced with aria-live="polite".
+
+REQUIRED IMPLEMENTATION
+1. API functions in client.ts: listKbs, listDocuments, uploadDocument (FormData, no manual
+   Content-Type header), deleteDocument, reindexDocument. Types in frontend/src/types/api.ts.
+2. useDocuments(kbId) -> {docs, error, refresh}.
+3. AdminPage: KbList on the left, DocumentTable on the right, UploadDropzone above the table.
+   Show ErrorBanner with the server message for 403, 409, 413 and 415 (for 409 duplicate, show
+   "This file is already in the knowledge base"). Confirm before delete with window.confirm.
+   After upload, delete or reindex, call refresh().
+4. Add an /admin route. Show the "Admin" navigation link only for role editor or admin.
+
+SECURITY REQUIREMENTS
+- Hiding the link is usability, not security. Do not add permission logic that the backend does
+  not enforce; when the backend returns 403, show "You do not have permission to manage documents".
+- Never render server error text or filenames as HTML. Plain text only.
+- Do not store tokens anywhere new; use the existing apiFetch.
+
+ACCEPTANCE CRITERIA
+- Uploading a PDF shows a new row whose StatusBadge moves pending -> processing -> indexed
+  without reloading the page; polling stops when nothing is processing (visible in the network tab).
+- A 415 response shows the server message in the ErrorBanner.
+- Switching KB while a document is processing does not show the old KB's rows.
+- npm run lint, npm run typecheck and npm test pass.
+
+TESTS
+Add frontend/src/__tests__/AdminPage.test.tsx with mocked API functions (vi.mock of the client):
+(1) renders documents with their status badges; (2) a 403 from listDocuments shows the
+permission message; (3) polling stops after all documents are indexed (fake timers);
+(4) a 409 duplicate upload shows the duplicate message.
+
+FILES EXPECTED TO CHANGE
+frontend/src/pages/AdminPage.tsx, frontend/src/hooks/useDocuments.ts (new),
+frontend/src/api/client.ts, frontend/src/types/api.ts, the router file that lists pages,
+the navigation component, frontend/src/__tests__/AdminPage.test.tsx (new).
+
+PROCESS
+First explain your plan and list files you will change. Wait for my approval before editing.
+Do not delete or rewrite unrelated code without asking. After implementing, run the tests
+(npm test --prefix frontend -- --run, plus lint and typecheck) and show results.

@@ -61,16 +61,21 @@ a synthetic stand-in until the instructor rebuilds it with `course-embed`). Offl
 run `uv run uvicorn app.dev_fake:app --port 8001` and set `LLM_BASE_URL=http://localhost:8001/v1`.
 
 From Session 07, conversations belong to a user. Load the five test accounts once (from the repository root;
-requests name the user in the `X-Dev-User` header until Session 09 adds login):
+since Session 09 the `db` service mounts `data/seed` at `/seed`, so run `docker compose up -d db` once after
+pulling to recreate the container with the mount):
 
 ```bash
-docker compose cp data/seed/users.sql db:/tmp/users.sql
-docker compose exec db psql -U kh -d knowledgehub -f /tmp/users.sql
+docker compose exec -T db psql -U kh -d knowledgehub -f /seed/users.sql   # INSERT 0 5
 ```
 
-The frontend sends `employee@meridian.example` by default. To act as another test user, run
-`localStorage.setItem("kh.devUser", "employee2@meridian.example")` in the browser console and reload
-(or set `VITE_DEV_USER` in `frontend/.env.development`).
+In Git Bash, prefix the command with `MSYS_NO_PATHCONV=1` so `/seed/users.sql` is not rewritten to a Windows path.
+
+From Session 09, you sign in. Put a long random `JWT_SECRET` in `.env` (generate one with
+`uv run python -c "import secrets; print(secrets.token_urlsafe(48))"`); changing it signs everyone out.
+The test passwords are in `data/seed/README.md`. Keep them in terminal variables (`KH_PW_ADMIN`, ...), never in a
+file inside your repository. `POST /api/auth/login` (form fields `username`, `password`) returns a bearer token;
+send it as `Authorization: Bearer <token>`. In the browser, the login page stores the token for you.
+Uploaded files are stored in `backend/data/uploads/` (ignored by git) as `<document id><extension>`.
 
 From Session 08, the assistant reads live data through tools. Start the mock Meridian Shipping API and load the
 inventory with its read-only role (`kh_readonly`, password from `READONLY_DATABASE_URL`) once:

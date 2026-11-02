@@ -1,0 +1,47 @@
+ENGINEERING OBJECTIVE
+Write a parametrised API test matrix that proves every role gets the right status code on
+every knowledge-management and retrieval endpoint.
+
+PROJECT CONTEXT
+- backend/tests/conftest.py provides: client (TestClient), seeded users fixture `users`
+  (keys: admin, editor, employee, employee2, it_employee), `kbs` fixture (keys: General, Products,
+  Operations, IT-Restricted), a helper auth_headers(user) that returns a valid bearer header,
+  an `indexed_doc(kb_name)` fixture that creates an indexed document with two chunks and fake
+  embeddings, and fake_embedder (autouse) so no gateway call happens.
+- Endpoints: POST /api/search, POST /api/rag/answer, GET /api/kbs, GET /api/kbs/{id}/documents,
+  POST /api/kbs/{id}/documents, DELETE /api/documents/{id}, POST /api/documents/{id}/reindex,
+  POST /api/conversations.
+- Rules: employees read General, Products, Operations; IT-Restricted is admin or department IT.
+  Upload, delete and reindex need editor or admin AND KB access. KB access denied -> 403;
+  document in a KB the user cannot access -> 404; missing or invalid token -> 401.
+
+CONSTRAINTS
+- pytest only, parametrize with readable ids (for example "employee-search-IT-403").
+- Do not edit application code. If a test fails, report it; do not change the expected value.
+- Do not edit or weaken existing tests.
+
+REQUIRED IMPLEMENTATION
+Create backend/tests/test_permission_matrix.py with one parametrised test per endpoint group:
+retrieval (search, rag/answer), listing (kbs, documents), lifecycle (upload, delete, reindex),
+conversations (create). Each row: user key, KB name, expected status. Include no-token and
+tampered-token rows. For GET /api/kbs assert the returned names, not only the status.
+
+SECURITY REQUIREMENTS
+- Use only test credentials from fixtures. Do not hard-code tokens or passwords.
+- The rag/answer tests must use the fake LLM fixture; no gateway calls.
+
+ACCEPTANCE CRITERIA
+- At least 30 parametrised cases. Every case states its expected status explicitly.
+- For employee on IT-Restricted, assert the response body contains no chunk from IT-Restricted
+  (check kb_id of every hit), not only the status code.
+
+TESTS
+uv run pytest tests/test_permission_matrix.py -q must run; report any failures with the case id.
+
+FILES EXPECTED TO CHANGE
+backend/tests/test_permission_matrix.py (new). Nothing else.
+
+PROCESS
+First explain your plan and list files you will change. Wait for my approval before editing.
+Do not delete or rewrite unrelated code without asking. After implementing, run the tests
+and show results.
