@@ -56,12 +56,19 @@ def build_context(hits: list[SearchHit], budget_tokens: int) -> BuiltContext:
     skipped_budget = 0
 
     for hit in hits:
-        # TODO(lab-05) 1: skip (and count) a hit whose chunk_id or normalised text was already accepted
-        # TODO(lab-05) 2: n = the next consecutive number (based on accepted sources, not the loop index)
-        # TODO(lab-05) 3: block = header line + "\n" + stripped chunk content
-        # TODO(lab-05) 4: if the joined text of blocks + this block exceeds budget_tokens: count and continue
-        # TODO(lab-05) 5: accept: append block and ContextSource, remember id and text
-        raise NotImplementedError("TODO(lab-05)")
+        key = _normalise(hit.content)
+        if hit.chunk_id in seen_ids or key in seen_text:
+            skipped_duplicates += 1
+            continue
+        n = len(sources) + 1  # accepted sources only, so numbers have no gaps
+        block = f"{source_header(n, hit)}\n{hit.content.strip()}"
+        if count_tokens(SEPARATOR.join([*blocks, block])) > budget_tokens:
+            skipped_budget += 1
+            continue  # a smaller, lower-ranked chunk may still fit
+        blocks.append(block)
+        sources.append(ContextSource(n=n, hit=hit))
+        seen_ids.add(hit.chunk_id)
+        seen_text.add(key)
 
     text = SEPARATOR.join(blocks)
     return BuiltContext(
