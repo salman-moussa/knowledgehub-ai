@@ -1,5 +1,6 @@
 import type { ChatMessage } from "../../types/api";
 import { Spinner } from "../common/Spinner";
+import { CitationList } from "./CitationList";
 
 interface MessageBubbleProps {
   message: ChatMessage;
@@ -23,6 +24,7 @@ export function MessageBubble({ message }: MessageBubbleProps) {
         ) : (
           <p className="whitespace-pre-wrap break-words">{message.content}</p>
         )}
+        {message.citations ? <CitationList citations={message.citations} /> : null}
         {message.status === "stopped" ? <p className="mt-1 text-xs text-slate-500">Stopped</p> : null}
         {message.status === "error" ? <p className="mt-1 text-xs font-medium text-red-700">Failed</p> : null}
       </div>

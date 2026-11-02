@@ -8,6 +8,8 @@ export interface ChatMessage {
   role: Role;
   content: string;
   status: MessageStatus;
+  /** RAG mode only: the validated sources, in first-use order. */
+  citations?: Citation[];
 }
 
 export interface ApiMessage {
@@ -21,9 +23,18 @@ export interface Usage {
   total_tokens: number;
 }
 
+/** `abstained` and `answer` (the validated text) are sent only in RAG mode. */
+export interface DoneData {
+  usage: Usage | null;
+  finish_reason: string | null;
+  abstained?: boolean;
+  answer?: string;
+}
+
 export type StreamEvent =
   | { event: "token"; data: { text: string } }
-  | { event: "done"; data: { usage: Usage | null; finish_reason: string | null } }
+  | { event: "citations"; data: { citations: Citation[] } }
+  | { event: "done"; data: DoneData }
   | { event: "error"; data: { code: string; message: string } };
 
 /** One validated source of a RAG answer (backend schema Citation). Pages are null for DOCX, TXT and CSV. */

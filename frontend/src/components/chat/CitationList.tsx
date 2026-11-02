@@ -4,6 +4,13 @@ interface CitationListProps {
   citations: Citation[];
 }
 
+/** "[1] file.pdf, page 2", "[1] file.pdf, pages 3-4", or "[1] file.docx" when the file has no pages. */
+function citationLabel({ n, filename, page_start, page_end }: Citation): string {
+  if (page_start === null) return `[${n}] ${filename}`;
+  if (page_end === null || page_end === page_start) return `[${n}] ${filename}, page ${page_start}`;
+  return `[${n}] ${filename}, pages ${page_start}-${page_end}`;
+}
+
 /** The sources under an assistant answer, in the order the answer first cites them. The snippet opens on click. */
 export function CitationList({ citations }: CitationListProps) {
   if (citations.length === 0) return null;
@@ -13,8 +20,7 @@ export function CitationList({ citations }: CitationListProps) {
         <li key={citation.n}>
           <details>
             <summary className="cursor-pointer select-none hover:text-slate-900">
-              {/* TODO(lab-05) step 6: add ", page X" or ", pages X-Y" when page_start is not null */}
-              [{citation.n}] {citation.filename}
+              {citationLabel(citation)}
             </summary>
             <p className="mt-1 whitespace-pre-wrap break-words pl-4 text-slate-500">{citation.snippet}</p>
           </details>

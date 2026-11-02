@@ -46,12 +46,12 @@ export function parseSSE(buffer: string): { messages: SSEMessage[]; rest: string
   return { messages, rest };
 }
 
-const KNOWN_EVENTS = new Set(["token", "done", "error"]);
+const KNOWN_EVENTS = new Set(["token", "citations", "done", "error"]);
 
 /**
  * Turn a parsed SSE message into a typed event, parsing the JSON in `data`.
  * Returns null for event names this client does not know, so later events
- * (citations, tool_call) do not break older clients.
+ * (tool_call) do not break older clients.
  */
 export function toStreamEvent(message: SSEMessage): StreamEvent | null {
   if (!KNOWN_EVENTS.has(message.event)) return null;
@@ -70,11 +70,16 @@ async function readErrorMessage(response: Response): Promise<string> {
   return `The server returned an error (HTTP ${response.status}). Please try again.`;
 }
 
-export async function* streamChat(messages: ApiMessage[], signal: AbortSignal): AsyncGenerator<StreamEvent> {
+/** Stream an answer. With `kbId` the backend answers from that knowledge base and sends a citations event. */
+export async function* streamChat(
+  messages: ApiMessage[],
+  signal: AbortSignal,
+  kbId?: string,
+): AsyncGenerator<StreamEvent> {
   const response = await fetch(`${API_BASE_URL}/api/chat/stream`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
-    body: JSON.stringify({ messages }),
+    body: JSON.stringify(kbId ? { messages, kb_id: kbId } : { messages }),
     signal,
   });
   if (!response.ok || response.body === null) {

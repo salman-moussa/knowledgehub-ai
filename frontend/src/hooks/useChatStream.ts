@@ -25,6 +25,7 @@ export function useChatStream() {
   const [status, setStatus] = useState<ChatStatus>("idle");
   const [error, setError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const kbIdRef = useRef<string | undefined>(undefined); // the knowledge base of the last question, for retry
 
   const updateMessage = useCallback((id: string, change: (m: ChatMessage) => ChatMessage) => {
     setMessages((prev) => prev.map((m) => (m.id === id ? change(m) : m)));
@@ -37,7 +38,7 @@ export function useChatStream() {
   useEffect(() => () => stop(), [stop]);
 
   const start = useCallback(
-    async (text: string, base: ChatMessage[]) => {
+    async (text: string, base: ChatMessage[], kbId?: string) => {
       const content = text.trim();
       if (content === "" || abortRef.current !== null) return;
 
@@ -51,12 +52,17 @@ export function useChatStream() {
       const controller = new AbortController();
       abortRef.current = controller;
       try {
-        for await (const event of streamChat(history, controller.signal)) {
+        for await (const event of streamChat(history, controller.signal, kbId)) {
           if (event.event === "token") {
             const piece = event.data.text;
             updateMessage(assistantId, (m) => ({ ...m, content: m.content + piece }));
+          } else if (event.event === "citations") {
+            const citations = event.data.citations;
+            updateMessage(assistantId, (m) => ({ ...m, citations }));
           } else if (event.event === "done") {
-            updateMessage(assistantId, (m) => ({ ...m, status: "done" }));
+            // In RAG mode the server sends the validated answer (invalid markers removed); it replaces the streamed text.
+            const answer = event.data.answer;
+            updateMessage(assistantId, (m) => ({ ...m, content: answer ?? m.content, status: "done" }));
           } else {
             throw new Error(event.data.message);
           }
@@ -78,13 +84,20 @@ export function useChatStream() {
     [updateMessage],
   );
 
-  const send = useCallback((text: string) => start(text, messages), [start, messages]);
+  /** Send a question. With `kbId` the answer comes from that knowledge base, with citations. */
+  const send = useCallback(
+    (text: string, kbId?: string) => {
+      kbIdRef.current = kbId;
+      return start(text, messages, kbId);
+    },
+    [start, messages],
+  );
 
   const retry = useCallback(() => {
     let i = messages.length - 1;
     while (i >= 0 && messages[i].role !== "user") i -= 1;
     if (i < 0) return Promise.resolve();
-    return start(messages[i].content, messages.slice(0, i));
+    return start(messages[i].content, messages.slice(0, i), kbIdRef.current);
   }, [start, messages]);
 
   return { messages, status, error, send, stop, retry };
