@@ -92,3 +92,12 @@ def test_hybrid_respects_top_k(fakes: FakeRetrievers) -> None:
     hits = hybrid.search(None, "q", KB_ID, top_k=3, candidate_k=25, keyword_match="all")  # type: ignore[arg-type]
     assert len(hits) == 3
     assert fakes.calls == [("vector", 25, None), ("keyword", 25, "all")]
+
+
+def test_both_lists_beat_single_first_place() -> None:
+    # chunk 1 is first in the vector list only; chunk 2 is fifth in both lists
+    vector_ids = [1, 10, 11, 12, 2]
+    keyword_ids = [20, 21, 22, 23, 2]
+    scores = rrf_scores([vector_ids, keyword_ids])
+    assert scores[2] > scores[1]
+    assert round(scores[2], 6) == round(2 / 65, 6) == 0.030769  # 1/65 + 1/65; chunk 1 has only 1/61 = 0.016393
