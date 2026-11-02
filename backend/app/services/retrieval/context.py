@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 from app.schemas import Citation, SearchHit
 from app.services.ingestion.chunk import count_tokens
+from app.services.security.guards import wrap_untrusted
 
 SEPARATOR = "\n\n---\n\n"
 _WS = re.compile(r"\s+")
@@ -60,6 +61,9 @@ def build_context(hits: list[SearchHit], budget_tokens: int) -> BuiltContext:
             skipped_duplicates += 1
             continue
         n = len(sources) + 1  # accepted sources only, so numbers have no gaps
+        # TODO(lab-10) P1: replace the numbered header with wrap_untrusted(n, hit.filename, pages, hit.section,
+        # hit.content.strip()), where pages is "12" or "3-4" ("" when the chunk has no page). The blocks stay
+        # inside the one <sources> block that rag.build_messages() adds.
         block = f"{source_header(n, hit)}\n{hit.content.strip()}"
         if count_tokens(SEPARATOR.join([*blocks, block])) > budget_tokens:
             skipped_budget += 1

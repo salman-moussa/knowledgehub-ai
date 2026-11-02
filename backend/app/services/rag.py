@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import time
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 from uuid import UUID
@@ -23,6 +23,7 @@ from app.services import llm as llm_service
 from app.services.llm import ChatResult, LLMResult, LLMService, Usage, estimate_cost
 from app.services.retrieval import hybrid
 from app.services.retrieval.context import BuiltContext, build_context, validate_citations
+from app.services.security.guards import SentenceBuffer, filter_output, verify_citations
 from app.services.tools import dispatcher, registry
 
 APP_DIR = Path(__file__).resolve().parents[1]
@@ -51,6 +52,7 @@ class Final:
     reason: str  # "answered", "low_score", "no_context", "model_not_found" or "no_valid_citation"
     #              tool turns (Session 8) also: "tool_answer" or "no_sources"
     invalid_citations: list[int]
+    guard_flags: list[str] = field(default_factory=list)  # Session 10: what filter_output() removed
 
 
 @dataclass(frozen=True)
@@ -157,7 +159,13 @@ def answer(
     if prepared.abstain_reason is not None or prepared.context is None:
         return RagOutcome(prepared, abstain(prepared.abstain_reason or "no_context"), None)
     result = llm.chat(prepared.messages, temperature=0.0)
-    return RagOutcome(prepared, finalize(result.reply, prepared.context), result)
+    final = finalize(result.reply, prepared.context)
+    # TODO(lab-10) P2: result = filter_output(final.answer, [s.hit.content for s in prepared.context.sources]);
+    # return the filtered text and guard_flags=sorted(result.flags) (dataclasses.replace(final, ...)).
+    # TODO(lab-10) P5 (homework): verify_citations(final.answer, {n: chunk text}) before the filter: remove the
+    # markers of unsupported citations, set Citation.verified, and abstain with reason "unverified_citations"
+    # when no verified citation remains.
+    return RagOutcome(prepared, final, result)
 
 
 def _usage(usage: Usage | None, start: float) -> dict[str, Any]:
@@ -205,6 +213,9 @@ def stream_answer(
 
     parts: list[str] = []
     usage: Usage | None = None
+    # TODO(lab-10) P2: buf = SentenceBuffer([s.hit.content for s in prepared.context.sources]); yield
+    # buf.push(text) instead of the raw token when it is not empty, and buf.flush() after the loop.
+    # TODO(lab-10) P5 (homework): add "verified" to each citation dict.
     for chunk in llm_service.get_llm().stream_chat(prepared.messages, temperature=0.0):
         if chunk.text:
             parts.append(chunk.text)
@@ -243,6 +254,7 @@ def _answer_with_tools(
         else:
             text = event["text"]
     final = finalize_tool_turn(text, context, used_tools)
+    # TODO(lab-10) P2: filter final.answer with filter_output() before it is sent (one token, not streamed).
     total = Usage(
         sum(u.prompt_tokens for u in usages),
         sum(u.completion_tokens for u in usages),

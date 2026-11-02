@@ -141,6 +141,7 @@ class Citation(BaseModel):
     page_end: int | None
     chunk_id: int
     snippet: str             # at most 200 characters of the chunk
+    verified: bool | None = None  # Session 10 (P5): the cited text supports the sentence; None = not checked
 
 
 class RagAnswerRequest(BaseModel):
@@ -187,6 +188,7 @@ class RagAnswerResponse(BaseModel):
     usage: UsageOut | None  # None when the model was not called
     cost_usd: float
     latency_ms: int
+    guard_flags: list[str] = []  # Session 10: what the output filter removed, for example ["contact_removed"]
     debug: RagDebug | None = None
 
 

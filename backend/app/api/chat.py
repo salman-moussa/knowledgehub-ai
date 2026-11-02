@@ -87,6 +87,7 @@ def chat_stream(
     llm: LLMService = Depends(get_llm),
     db: Session = Depends(get_db),
     allowed_kb_ids: list[UUID] | None = Depends(rag_access),
+    # TODO(lab-10) P3: _: None = Depends(chat_rate_limit), after rag_access (a 401 must win over a 429)
 ) -> Iterator[ServerSentEvent]:
     if req.kb_id is not None and allowed_kb_ids is not None:
         yield from rag_stream(db, llm, req.messages[-1].content, req.kb_id, allowed_kb_ids)
@@ -144,6 +145,8 @@ def rag_stream(
     parts: list[str] = []
     usage: Usage | None = None
     finish_reason: str | None = None
+    # TODO(lab-10) P2: send each token through guards.SentenceBuffer (sources = the chunk texts) and send
+    # buf.flush() before the citations event. P5 (homework): add "verified" to each citation.
     try:
         for chunk in llm.stream_chat(prepared.messages, temperature=0.0):
             if chunk.text:

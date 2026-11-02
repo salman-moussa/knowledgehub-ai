@@ -55,6 +55,13 @@ def _execute(name: str, raw_arguments: str, user: User) -> dict[str, Any]:
     tool = TOOLS.get(name)
     if tool is None:
         return {"ok": False, "error": "unknown_tool", "message": f"There is no tool named {name}."}
+    # TODO(lab-10) P4: re-check the CURRENT role, read again from the database, not the one from the start of
+    # the chat. The request's session is sqlalchemy.orm.object_session(user) (None for a user that was never
+    # stored, as in the Session 8 unit tests: then keep user.role):
+    # current = db.get(User, user.id, populate_existing=True)
+    # if current is None or current.role not in tool.allowed_roles:
+    #     logger.warning("tool_denied", extra={"tool": name, "user_id": str(user.id)})
+    #     return the permission_denied result below
     # The role comes from the authenticated user, never from the model's arguments.
     if user.role not in tool.allowed_roles:
         return {"ok": False, "error": "permission_denied", "message": "Your role may not use this tool."}

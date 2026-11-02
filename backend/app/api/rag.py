@@ -84,6 +84,7 @@ def rag_answer(
         usage=UsageOut(**asdict(result.usage)) if result else None,
         cost_usd=result.cost_usd if result else 0.0,
         latency_ms=latency_ms,
+        guard_flags=final.guard_flags,
     )
     if body.debug and settings.app_env == "development":  # debug exposes chunk text and scores
         response.debug = build_debug(outcome, body.top_k or settings.rag_top_k)
