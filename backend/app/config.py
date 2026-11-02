@@ -23,6 +23,13 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg://kh:kh@localhost:5432/knowledgehub"
     max_upload_mb: int = 20
     log_level: str = "INFO"
+    # RAG (Session 5)
+    rag_top_k: int = 6                      # hits requested from retrieval
+    rag_context_budget_tokens: int = 2500   # source text plus headers in one prompt
+    rag_min_score: float = 0.35             # abstain without a model call below this similarity; calibrate it
+    # Hypothetical prices in USD per million tokens, used only to compare runs (the gateway report is the truth)
+    price_input_per_mtok: float = 0.10
+    price_output_per_mtok: float = 0.40
 
     @property
     def cors_origin_list(self) -> list[str]:

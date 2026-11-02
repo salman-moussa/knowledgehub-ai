@@ -50,6 +50,15 @@ class ChatResult:
     usage: Usage
     model: str
     latency_ms: int
+    cost_usd: float = 0.0  # estimated from hypothetical rates in settings (Session 5)
+
+
+def estimate_cost(usage: Usage) -> float:
+    """cost = input tokens x input rate + output tokens x output rate (rates per million tokens, from settings)."""
+    settings = get_settings()
+    cost = (usage.prompt_tokens * settings.price_input_per_mtok
+            + usage.completion_tokens * settings.price_output_per_mtok) / 1_000_000
+    return round(cost, 6)
 
 
 @dataclass(frozen=True)
@@ -88,16 +97,18 @@ class LLMService:
         except openai.OpenAIError as exc:
             raise _translate(exc) from exc
         latency_ms = int((time.perf_counter() - start) * 1000)
-        usage = response.usage
+        raw = response.usage
+        usage = Usage(
+            prompt_tokens=raw.prompt_tokens if raw else 0,
+            completion_tokens=raw.completion_tokens if raw else 0,
+            total_tokens=raw.total_tokens if raw else 0,
+        )
         return ChatResult(
             reply=response.choices[0].message.content or "",
-            usage=Usage(
-                prompt_tokens=usage.prompt_tokens if usage else 0,
-                completion_tokens=usage.completion_tokens if usage else 0,
-                total_tokens=usage.total_tokens if usage else 0,
-            ),
+            usage=usage,
             model=response.model or self.model,
             latency_ms=latency_ms,
+            cost_usd=estimate_cost(usage),
         )
 
     def stream_chat(self, messages: list[dict[str, str]], temperature: float = 0.2) -> Iterator[StreamChunk]:
