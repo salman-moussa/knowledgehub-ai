@@ -6,8 +6,8 @@ os.environ["LLM_API_KEY"] = "sk-test-not-real"                  # dummy value, n
 # tiktoken's cl100k_base file ships with the tests, so counting tokens never downloads it
 os.environ["TIKTOKEN_CACHE_DIR"] = str(Path(__file__).parent / "fixtures" / "tiktoken")
 
-from collections.abc import Iterator  # noqa: E402
-from uuid import UUID  # noqa: E402
+from collections.abc import Callable, Iterator  # noqa: E402
+from uuid import NAMESPACE_URL, UUID, uuid5  # noqa: E402
 
 import pytest  # noqa: E402
 from alembic import command  # noqa: E402
@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session  # noqa: E402
 
 from app.config import get_settings  # noqa: E402
 from app.main import app  # noqa: E402
+from app.schemas import SearchHit  # noqa: E402
 from app.services.llm import ChatResult, StreamChunk, Usage, get_llm  # noqa: E402
 
 
@@ -71,6 +72,32 @@ def fake_llm() -> Iterator[FakeLLM]:
 @pytest.fixture
 def client(fake_llm: FakeLLM) -> TestClient:
     return TestClient(app)
+
+
+MakeHit = Callable[..., SearchHit]
+
+
+@pytest.fixture
+def make_hit() -> MakeHit:
+    """Build a SearchHit without a database: make_hit(chunk_id, filename, page_start, section=..., score=...).
+
+    The same filename always gets the same document_id. The default content is different for every chunk_id.
+    """
+
+    def _make(chunk_id: int, filename: str = "doc.pdf", page_start: int | None = 1, *, page_end: int | None = None,
+              section: str | None = None, content: str | None = None, score: float = 0.8) -> SearchHit:
+        return SearchHit(
+            chunk_id=chunk_id,
+            document_id=uuid5(NAMESPACE_URL, filename),
+            filename=filename,
+            page_start=page_start,
+            page_end=page_end if page_end is not None else page_start,
+            section=section,
+            content=content if content is not None else f"Fact {chunk_id} from {filename}.",
+            score=score,
+        )
+
+    return _make
 
 
 # ---------------------------------------------------------------------------
