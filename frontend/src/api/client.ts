@@ -1,4 +1,12 @@
-import type { ApiMessage, Conversation, KnowledgeBase, StoredMessage, StreamEvent, User } from "../types/api";
+import type {
+  ApiMessage,
+  Conversation,
+  DocumentOut,
+  KnowledgeBase,
+  StoredMessage,
+  StreamEvent,
+  User,
+} from "../types/api";
 
 /** Backend address. Set VITE_API_BASE_URL in frontend/.env.development to change it (not a secret). */
 export const API_BASE_URL: string = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
@@ -215,4 +223,25 @@ async function* streamEvents(path: string, body: unknown, signal: AbortSignal): 
   } finally {
     reader.releaseLock();
   }
+}
+
+// Knowledge management (Session 9, Prompt F.2). The backend checks role and KB access on every call.
+
+export function listDocuments(kbId: string): Promise<DocumentOut[]> {
+  return apiFetch<DocumentOut[]>(`/api/kbs/${encodeURIComponent(kbId)}/documents`);
+}
+
+/** Multipart upload. No Content-Type header: the browser adds it with the boundary. */
+export function uploadDocument(kbId: string, file: File): Promise<DocumentOut> {
+  const body = new FormData();
+  body.append("file", file);
+  return apiFetch<DocumentOut>(`/api/kbs/${encodeURIComponent(kbId)}/documents`, { method: "POST", body });
+}
+
+export function deleteDocument(documentId: string): Promise<void> {
+  return apiFetch<void>(`/api/documents/${encodeURIComponent(documentId)}`, { method: "DELETE" });
+}
+
+export function reindexDocument(documentId: string): Promise<DocumentOut> {
+  return apiFetch<DocumentOut>(`/api/documents/${encodeURIComponent(documentId)}/reindex`, { method: "POST" });
 }

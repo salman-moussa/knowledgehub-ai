@@ -114,3 +114,19 @@ export interface KnowledgeBase {
   name: string;
   description: string | null;
 }
+
+export type DocumentStatus = "pending" | "processing" | "indexed" | "failed" | "deleted";
+
+/** One document of a knowledge base (backend DocumentOut): upload response and GET /api/kbs/{id}/documents. */
+export interface DocumentOut {
+  id: string;
+  kb_id: string;
+  filename: string;
+  mime_type: string;
+  version: number;
+  status: DocumentStatus;
+  error: string | null;
+  page_count: number | null;
+  created_at: string;
+  indexed_at: string | null;
+}

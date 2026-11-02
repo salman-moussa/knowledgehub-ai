@@ -7,15 +7,18 @@ interface NavLink {
 
 /** The pages in the navigation. Links are plain anchors: App.tsx picks the page from the path. */
 const LINKS: NavLink[] = [{ href: "/", label: "Chat" }];
+/** Shown to editors and admins only. Hiding it is usability: the backend refuses everyone else (403). */
+const ADMIN_LINK: NavLink = { href: "/admin", label: "Admin" };
 
 /** Page links, the signed-in user and Sign out (provided, Session 9). */
 export function NavBar() {
   const { user, logout } = useAuth();
   if (user === null) return null;
   const here = window.location.pathname;
+  const links = user.role === "admin" || user.role === "editor" ? [...LINKS, ADMIN_LINK] : LINKS;
   return (
     <nav aria-label="Main" className="ml-auto flex shrink-0 items-center gap-1 text-sm">
-      {LINKS.map((link) => (
+      {links.map((link) => (
         <a
           key={link.href}
           href={link.href}

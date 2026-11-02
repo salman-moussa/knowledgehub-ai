@@ -2,12 +2,14 @@ import type { ReactElement } from "react";
 import { AuthProvider } from "./components/auth/AuthProvider";
 import { Spinner } from "./components/common/Spinner";
 import { useAuth } from "./hooks/useAuth";
+import { AdminPage } from "./pages/AdminPage";
 import { ChatPage } from "./pages/ChatPage";
 import { LoginPage } from "./pages/LoginPage";
 
 /** The pages by path. Unknown paths show the chat. The dev server answers every path with index.html. */
 const ROUTES: Record<string, () => ReactElement> = {
   "/": ChatPage,
+  "/admin": AdminPage,
 };
 
 function Pages() {
