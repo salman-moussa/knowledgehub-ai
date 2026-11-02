@@ -18,8 +18,12 @@ def rrf_scores(
 ) -> dict[int, float]:
     """rankings: lists of chunk ids, best first. Score = sum of weight / (k + rank), rank from 1.
     Raise ValueError if the number of weights differs from the number of rankings."""
-    # TODO(lab-06)
-    raise NotImplementedError("TODO(lab-06)")
+    weights = weights or [1.0] * len(rankings)
+    scores: dict[int, float] = {}
+    for ranking, weight in zip(rankings, weights, strict=True):
+        for rank, chunk_id in enumerate(ranking, start=1):
+            scores[chunk_id] = scores.get(chunk_id, 0.0) + weight / (k + rank)
+    return scores
 
 
 def search(
@@ -33,14 +37,23 @@ def search(
     w_keyword: float = 1.0,
     keyword_match: Literal["any", "all"] = "any",
 ) -> list[SearchHit]:
-    # TODO(lab-06):
-    # 1. vec = vector.search(db, query, kb_id, top_k=candidate_k)
-    # 2. kw = keyword.search(db, query, kb_id, top_k=candidate_k, match=keyword_match)
-    # 3. scores = rrf_scores([...ids of vec...], [...ids of kw...]], weights=[w_vector, w_keyword])
-    # 4. order chunk ids by (-score, chunk_id); keep top_k
-    # 5. return one SearchHit per id (model_copy) with score = RRF score, and
-    #    vector_score, vector_rank, keyword_rank taken from the input lists (None if absent)
-    raise NotImplementedError("TODO(lab-06)")
+    vec = vector.search(db, query, kb_id, top_k=candidate_k)
+    kw = keyword.search(db, query, kb_id, top_k=candidate_k, match=keyword_match)
+    scores = rrf_scores([[h.chunk_id for h in vec], [h.chunk_id for h in kw]], weights=[w_vector, w_keyword])
+    by_id = {h.chunk_id: h for h in kw} | {h.chunk_id: h for h in vec}
+    vector_rank = {h.chunk_id: r for r, h in enumerate(vec, start=1)}
+    keyword_rank = {h.chunk_id: r for r, h in enumerate(kw, start=1)}
+    vector_score = {h.chunk_id: h.score for h in vec}
+    ordered = sorted(scores, key=lambda cid: (-scores[cid], cid))[:top_k]
+    return [
+        by_id[cid].model_copy(update={
+            "score": scores[cid],
+            "vector_score": vector_score.get(cid),
+            "vector_rank": vector_rank.get(cid),
+            "keyword_rank": keyword_rank.get(cid),
+        })
+        for cid in ordered
+    ]
 
 
 def retrieve(db: Session, query: str, kb_id: UUID, top_k: int, config: RetrievalConfig) -> list[SearchHit]:
