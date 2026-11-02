@@ -93,13 +93,6 @@ def test_search_rejects_empty_query(api: TestClient, calls: list[dict[str, objec
     assert calls == []
 
 
-def test_search_keyword_mode_returns_501(api: TestClient, calls: list[dict[str, object]]) -> None:
-    resp = api.post("/api/search", json=body(mode="keyword"))
-    assert resp.status_code == 501
-    assert resp.json() == {"detail": {"code": "mode_not_available", "message": "mode 'keyword' is added in Session 6"}}
-    assert calls == []
-
-
 def test_search_unknown_kb_returns_404(api: TestClient, calls: list[dict[str, object]]) -> None:
     resp = api.post("/api/search", json=body(kb_id=str(uuid4())))
     assert resp.status_code == 404

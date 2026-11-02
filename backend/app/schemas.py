@@ -103,7 +103,12 @@ class SearchRequest(BaseModel):
     kb_id: UUID
     mode: Literal["vector", "keyword", "hybrid"] = "vector"
     top_k: int = Field(default=5, ge=1, le=50)
-    filters: SearchFilters | None = None
+    filters: SearchFilters | None = None  # vector mode only
+    # Session 6 (Prompt F.1): used by keyword and hybrid mode, ignored by the modes that do not use them
+    keyword_match: Literal["any", "all"] = "any"
+    candidate_k: int = Field(default=20, ge=10, le=50)
+    w_vector: float = Field(default=1.0, ge=0.0, le=3.0)
+    w_keyword: float = Field(default=1.0, ge=0.0, le=3.0)
 
     @field_validator("query")
     @classmethod
