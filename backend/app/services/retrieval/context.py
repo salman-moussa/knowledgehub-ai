@@ -3,9 +3,8 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from typing import Any
 
-from app.schemas import SearchHit
+from app.schemas import Citation, SearchHit
 from app.services.ingestion.chunk import count_tokens
 
 SEPARATOR = "\n\n---\n\n"
@@ -80,6 +79,48 @@ def build_context(hits: list[SearchHit], budget_tokens: int) -> BuiltContext:
     )
 
 
-def validate_citations(answer: str, sources: list[ContextSource]) -> Any:
-    """Temporary stub so rag.py can import it. Step 5 (Prompt F.1) replaces it with the real validator."""
-    raise NotImplementedError("TODO(lab-05) step 5: validate_citations() is generated with Prompt F.1")
+SNIPPET_CHARS = 200
+_MARKER = re.compile(r"\[(\d{1,2}(?:\s*,\s*\d{1,2})*)\]")  # [1], [12], [1, 3]; not [2026]
+_SPACE_BEFORE_PUNCT = re.compile(r"[ \t]+([.,;:!?])")
+
+
+@dataclass(frozen=True)
+class CitationCheck:
+    text: str                  # the answer with invalid markers removed and grouped markers split
+    citations: list[Citation]  # first-use order, each source once
+    invalid: list[int]         # cited numbers that were not sent, in order of appearance
+
+
+def to_citation(source: ContextSource) -> Citation:
+    hit = source.hit
+    snippet = _WS.sub(" ", hit.content).strip()
+    if len(snippet) > SNIPPET_CHARS:
+        snippet = snippet[: SNIPPET_CHARS - 3].rstrip() + "..."
+    return Citation(
+        n=source.n,
+        document_id=hit.document_id,
+        filename=hit.filename,
+        page_start=hit.page_start,
+        page_end=hit.page_end,
+        chunk_id=hit.chunk_id,
+        snippet=snippet,
+    )
+
+
+def validate_citations(answer: str, sources: list[ContextSource]) -> CitationCheck:
+    """Keep markers that point to a source that was sent; remove and report the others. Never remap a number."""
+    by_n = {s.n: s for s in sources}
+    order: list[int] = []
+    invalid: list[int] = []
+
+    def replace(match: re.Match[str]) -> str:
+        numbers = [int(part) for part in match.group(1).split(",")]
+        kept = [n for n in numbers if n in by_n]
+        invalid.extend(n for n in numbers if n not in by_n)
+        for n in kept:
+            if n not in order:  # a list, not a set: the UI follows the reading order
+                order.append(n)
+        return "".join(f"[{n}]" for n in kept)
+
+    cleaned = _SPACE_BEFORE_PUNCT.sub(r"\1", _MARKER.sub(replace, answer)).strip()
+    return CitationCheck(text=cleaned, citations=[to_citation(by_n[n]) for n in order], invalid=invalid)
