@@ -162,7 +162,7 @@ def filter_output(text: str, sources: list[str]) -> FilterResult:
         sentence = parts[i]
         if CRED_RE.search(sentence) and ASK_RE.search(sentence) and not NEG_RE.search(sentence):
             flags.add("credential_request_removed")
-            parts[i] = CREDENTIAL_NOTICE
+            parts[i] = sentence[: len(sentence) - len(sentence.lstrip())] + CREDENTIAL_NOTICE  # keep a leading space
     text = "".join(parts)
 
     if CANARY in text:
