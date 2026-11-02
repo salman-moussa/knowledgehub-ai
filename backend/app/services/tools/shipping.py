@@ -8,7 +8,7 @@ The base URL and the key come from settings only; the model controls nothing but
 import logging
 from typing import Any
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.config import settings
 from app.models import User
@@ -18,11 +18,33 @@ logger = logging.getLogger(__name__)
 
 
 class ShipmentArgs(BaseModel):
-    # TODO(lab-08): the same rules as OrderArgs
-    pass
+    model_config = ConfigDict(extra="forbid", strict=True)
+    order_id: int = Field(ge=1, le=99_999_999)
 
 
-SHIPMENT_SCHEMA: dict[str, Any] = {}  # TODO(lab-08): name "track_shipment", one required integer "order_id"
+SHIPMENT_SCHEMA: dict[str, Any] = {
+    "type": "function",
+    "function": {
+        "name": "track_shipment",
+        "description": (
+            "Track the delivery of one Meridian customer order with the carrier. Use it for questions about "
+            "where an order is, when it arrives or its delivery date. Returns tracking id, carrier, status, "
+            "estimated delivery date and the last tracking event."
+        ),
+        "strict": True,
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "order_id": {
+                    "type": "integer",
+                    "description": "Meridian order number, for example 10452.",
+                },
+            },
+            "required": ["order_id"],
+            "additionalProperties": False,
+        },
+    },
+}
 
 
 def track_shipment(args: ShipmentArgs, user: User) -> dict[str, Any]:

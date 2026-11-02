@@ -24,34 +24,65 @@ class StockArgs(BaseModel):
     @field_validator("sku", mode="before")
     @classmethod
     def normalise_sku(cls, value: Any) -> Any:
-        # TODO(lab-08): strip spaces and upper-case strings; return other types unchanged
-        return value
+        return value.strip().upper() if isinstance(value, str) else value
 
 
 class OrderArgs(BaseModel):
-    # TODO(lab-08): forbid extra fields, strict mode, order_id: int between 1 and 99_999_999
-    pass
+    model_config = ConfigDict(extra="forbid", strict=True)
+    order_id: int = Field(ge=1, le=99_999_999)
 
 
 STOCK_SCHEMA: dict[str, Any] = {
     "type": "function",
     "function": {
         "name": "get_stock_level",
-        "description": "TODO(lab-08): when to use it and what it returns",
+        "description": (
+            "Get live stock for one Meridian product SKU. Use it for questions about "
+            "quantities, availability or stock in a warehouse. Returns on-hand, reserved "
+            "and available quantities per warehouse."
+        ),
         "strict": True,
         "parameters": {
             "type": "object",
             "properties": {
-                "sku": {"type": "string", "description": "TODO(lab-08)"},
-                # TODO(lab-08): "warehouse", nullable enum of the three cities
+                "sku": {
+                    "type": "string",
+                    "description": "Product SKU exactly as the user wrote it, for example HX-200 or TL-55.",
+                },
+                "warehouse": {
+                    "type": ["string", "null"],
+                    "enum": ["Lisbon", "Rotterdam", "Casablanca", None],
+                    "description": "Warehouse city, or null for all warehouses.",
+                },
             },
-            "required": [],  # TODO(lab-08)
+            "required": ["sku", "warehouse"],
             "additionalProperties": False,
         },
     },
 }
 
-ORDER_SCHEMA: dict[str, Any] = {}  # TODO(lab-08): name "get_order_status", one required integer "order_id"
+ORDER_SCHEMA: dict[str, Any] = {
+    "type": "function",
+    "function": {
+        "name": "get_order_status",
+        "description": (
+            "Get the live status of one Meridian customer order. Use it for questions about an order's "
+            "status, product or quantity. Returns order id, SKU, quantity, status and creation date."
+        ),
+        "strict": True,
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "order_id": {
+                    "type": "integer",
+                    "description": "Meridian order number, for example 10452.",
+                },
+            },
+            "required": ["order_id"],
+            "additionalProperties": False,
+        },
+    },
+}
 
 
 def get_stock_level(args: StockArgs, user: User) -> dict[str, Any]:

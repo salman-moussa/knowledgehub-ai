@@ -53,18 +53,26 @@ def schemas_for(role: str) -> list[dict[str, Any]]:
 
 def _execute(name: str, raw_arguments: str, user: User) -> dict[str, Any]:
     tool = TOOLS.get(name)
-    # TODO(lab-08) 1: unknown tool -> {"ok": False, "error": "unknown_tool", "message": ...}
-    # TODO(lab-08) 2: user.role not in tool.allowed_roles -> "permission_denied"
-    #                 (the role comes from the authenticated user, never from the arguments)
-    # TODO(lab-08) 3: args = tool.args_model.model_validate_json(raw_arguments);
-    #                 on ValidationError -> "invalid_arguments" with a short message
-    #                 built from exc.errors() ("loc: msg; loc: msg")
-    # TODO(lab-08) 4: data = tool.handler(args, user)
-    #                 ToolError -> {"ok": False, "error": exc.code, "message": exc.message}
-    #                 any other Exception -> logger.exception("tool_crashed", ...) and
-    #                 {"ok": False, "error": "internal_error", "message": "The tool failed unexpectedly."}
-    # TODO(lab-08) 5: return {"ok": True, "data": data}
-    raise NotImplementedError(f"TODO(lab-08): registry._execute() for {tool.name if tool else name}")
+    if tool is None:
+        return {"ok": False, "error": "unknown_tool", "message": f"There is no tool named {name}."}
+    # The role comes from the authenticated user, never from the model's arguments.
+    if user.role not in tool.allowed_roles:
+        return {"ok": False, "error": "permission_denied", "message": "Your role may not use this tool."}
+    try:
+        args = tool.args_model.model_validate_json(raw_arguments)
+    except ValidationError as exc:
+        problems = "; ".join(
+            f"{'.'.join(str(p) for p in err['loc']) or 'arguments'}: {err['msg']}" for err in exc.errors()
+        )
+        return {"ok": False, "error": "invalid_arguments", "message": problems}
+    try:
+        data = tool.handler(args, user)
+    except ToolError as exc:
+        return {"ok": False, "error": exc.code, "message": exc.message}
+    except Exception:
+        logger.exception("tool_crashed", extra={"tool": name})
+        return {"ok": False, "error": "internal_error", "message": "The tool failed unexpectedly."}
+    return {"ok": True, "data": data}
 
 
 def execute(name: str, raw_arguments: str, user: User) -> dict[str, Any]:

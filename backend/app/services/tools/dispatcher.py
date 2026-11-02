@@ -24,6 +24,13 @@ LIMIT_MESSAGE = (
 )
 
 
+def _tool_message(call: llm.ToolCall, outcome: dict[str, Any]) -> dict[str, str]:
+    content = json.dumps(outcome, default=str)
+    if len(content) > MAX_RESULT_CHARS:
+        content = json.dumps({"ok": False, "error": "result_too_large"})
+    return {"role": "tool", "tool_call_id": call.id, "content": content}
+
+
 def run(
     messages: list[dict[str, Any]],
     user: User,
@@ -35,13 +42,34 @@ def run(
     tools = registry.schemas_for(user.role)
     for iteration in range(1, MAX_TOOL_ITERATIONS + 1):
         result = chat(convo, tools=tools)
-        # TODO(lab-08): no tool calls -> yield {"type": "final", "text": ..., "iterations": iteration}; return
-        # TODO(lab-08): last iteration and still tool calls -> break (execute nothing)
-        # TODO(lab-08): append ONE assistant message with "tool_calls":
-        #   [{"id": c.id, "type": "function", "function": {"name": c.name, "arguments": c.arguments}}]
-        # TODO(lab-08): for each call: outcome = registry.execute(call.name, call.arguments, user)
-        #   append {"role": "tool", "tool_call_id": call.id, "content": json.dumps(outcome, default=str)}
-        #   (if the JSON is longer than MAX_RESULT_CHARS, send {"ok": false, "error": "result_too_large"})
-        #   yield {"type": "tool_call", "id", "name", "arguments", "ok", "error", "iteration"}
-    # TODO(lab-08): logger.warning("tool_loop_limit", ...) and yield the final LIMIT_MESSAGE event
-    raise NotImplementedError("TODO(lab-08): dispatcher.run()")
+        if not result.tool_calls:
+            yield {"type": "final", "text": result.text or "", "iterations": iteration}
+            return
+        if iteration == MAX_TOOL_ITERATIONS:
+            break  # the model still wants tools: stop here, do not execute
+
+        convo.append(
+            {
+                "role": "assistant",
+                "content": result.text,
+                "tool_calls": [
+                    {"id": c.id, "type": "function", "function": {"name": c.name, "arguments": c.arguments}}
+                    for c in result.tool_calls
+                ],
+            }
+        )
+        for call in result.tool_calls:
+            outcome = registry.execute(call.name, call.arguments, user)
+            convo.append(_tool_message(call, outcome))
+            yield {
+                "type": "tool_call",
+                "id": call.id,
+                "name": call.name,
+                "arguments": call.arguments,
+                "ok": outcome["ok"],
+                "error": outcome.get("error"),
+                "iteration": iteration,
+            }
+
+    logger.warning("tool_loop_limit", extra={"user_id": str(user.id), "iterations": MAX_TOOL_ITERATIONS})
+    yield {"type": "final", "text": LIMIT_MESSAGE, "iterations": MAX_TOOL_ITERATIONS}
