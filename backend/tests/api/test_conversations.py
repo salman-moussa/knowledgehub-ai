@@ -125,8 +125,11 @@ def test_post_message_streams_and_stores_rewrite(
                            json={"content": "And for the HX-200?"}, headers=as_user(owner))
 
     events = parse_sse(response.text)
-    assert [name for name, _ in events] == ["token", "token", "citations", "done"]
-    assert events[2][1]["citations"][0]["filename"] == "warranty_and_returns_policy.pdf"
+    names = [name for name, _ in events]
+    assert names[-2:] == ["citations", "done"] and set(names[:-2]) == {"token"}  # tokens grouped by sentence (S10)
+    assert "".join(data["text"] for name, data in events if name == "token") == (
+        "The HX-200 respirator has a 12-month warranty [1].")
+    assert events[-2][1]["citations"][0]["filename"] == "warranty_and_returns_policy.pdf"
     done = events[-1][1]
     assert done["rewritten_query"] == rewrite and done["finish_reason"] == "stop"
     assert set(done["usage"]) == {"tokens_in", "tokens_out", "latency_ms", "cost_usd"}

@@ -27,7 +27,8 @@ def order_handler(monkeypatch: pytest.MonkeyPatch) -> list[int]:
         calls.append(args.order_id)
         return {"order_id": args.order_id, "status": "shipped"}
 
-    monkeypatch.setitem(registry.TOOLS, "get_order_status", replace(registry.TOOLS["get_order_status"], handler=handler))
+    tool = replace(registry.TOOLS["get_order_status"], handler=handler)
+    monkeypatch.setitem(registry.TOOLS, "get_order_status", tool)
     return calls
 
 

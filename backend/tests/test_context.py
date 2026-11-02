@@ -1,7 +1,11 @@
-"""build_context(): order, duplicates, numbering, token budget and headers (Lab 05, step 1). No database, no network."""
+"""build_context(): order, duplicates, numbering, token budget and headers (Lab 05, step 1). No database, no network.
+
+Session 10 replaced the "[1] file, page 4" header with a <source n="1" file=".." pages=".."> tag (P1, tested in
+test_guards.py), so these tests check what each numbered block contains, not the header syntax.
+"""
 
 from app.services.ingestion.chunk import count_tokens
-from app.services.retrieval.context import build_context, validate_citations
+from app.services.retrieval.context import SEPARATOR, build_context, validate_citations
 
 
 def test_numbers_sources_in_rank_order(make_hit) -> None:
@@ -12,8 +16,9 @@ def test_numbers_sources_in_rank_order(make_hit) -> None:
 
     assert [s.n for s in context.sources] == [1, 2, 3]
     assert [s.hit.chunk_id for s in context.sources] == [30, 10, 20]  # best first, never re-sorted by id
-    assert context.text.startswith("[1] a.pdf, page 4\nFact 30 from a.pdf.")
-    assert context.text.index("[2] b.pdf") < context.text.index("[3] c.pdf")
+    blocks = context.text.split(SEPARATOR)
+    assert "a.pdf" in blocks[0] and "4" in blocks[0] and "Fact 30 from a.pdf." in blocks[0]
+    assert "b.pdf" in blocks[1] and "c.pdf" in blocks[2]
 
 
 def test_skips_duplicate_chunks(make_hit) -> None:
@@ -39,13 +44,13 @@ def test_respects_token_budget(make_hit) -> None:
         make_hit(4, "d.pdf", 4, content=small.format(4)),
     ]
 
-    context = build_context(hits, budget_tokens=100)
+    context = build_context(hits, budget_tokens=200)
 
     assert len(context.sources) == 3
     assert [s.hit.chunk_id for s in context.sources] == [1, 3, 4]
     assert [s.n for s in context.sources] == [1, 2, 3]  # a skipped chunk takes no number
     assert context.skipped_budget == 1
-    assert context.token_count == count_tokens(context.text) <= 100
+    assert context.token_count == count_tokens(context.text) <= 200
 
 
 def test_header_includes_file_page_and_section(make_hit) -> None:
@@ -55,11 +60,11 @@ def test_header_includes_file_page_and_section(make_hit) -> None:
         make_hit(3, "warranty_and_returns_policy.pdf", 3, page_end=4),
     ]
 
-    lines = build_context(hits, budget_tokens=2500).text.splitlines()
+    first, second, third = build_context(hits, budget_tokens=2500).text.split(SEPARATOR)
 
-    assert '[1] employee_handbook_v3.pdf, page 18, section "7.4 Carry-over"' in lines
-    assert '[2] leave_policy_2026.docx, section "3.4 Carry-over"' in lines  # no page for DOCX
-    assert "[3] warranty_and_returns_policy.pdf, pages 3-4" in lines
+    assert all(part in first for part in ("employee_handbook_v3.pdf", "18", "7.4 Carry-over"))
+    assert "leave_policy_2026.docx" in second and "3.4 Carry-over" in second  # no page for DOCX
+    assert "warranty_and_returns_policy.pdf" in third and "3-4" in third
 
 
 def test_empty_hits_give_empty_context() -> None:
@@ -81,5 +86,5 @@ def test_header_numbers_match_citation_numbers(make_hit) -> None:
 
     assert [c.n for c in check.citations] == [1, 2, 3]
     for citation in check.citations:
-        assert any(line.startswith(f"[{citation.n}] {citation.filename}") for line in context.text.splitlines())
+        assert citation.filename in context.text.split(SEPARATOR)[citation.n - 1]
         assert citation.chunk_id == context.sources[citation.n - 1].hit.chunk_id
