@@ -5,7 +5,7 @@ Proving pair: runs 1 and 2 differ only in `candidate_k`. Weight 1.5 for keyword 
 Still failing on held-out: paraphrases with no shared words (R-023 "keep my respirator", R-033 Gold tier by spend).
 
 > **Synthetic numbers.** These runs use the synthetic stand-in caches (hashing embedder, `"synthetic": true`).
-> Their vectors match words, not meaning, so vector search is much stronger here than with `course-embed`.
+> Their vectors match words, not meaning, so these numbers will not match runs with `course-embed`.
 > Re-run every row after the instructor rebuilds the caches with the real model.
 
 All runs: dev split (30 questions), `--query-cache ../data/cache/eval_queries_768.parquet`, top 10.
