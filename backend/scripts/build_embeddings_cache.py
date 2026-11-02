@@ -6,6 +6,12 @@ From backend/, with LLM_BASE_URL, LLM_API_KEY and EMBEDDING_MODEL pointing at th
 Writes data/cache/embeddings_768.parquet and embeddings_768.meta.json. No database is needed.
 Run it on session-04-solution: embed_texts is still a lab TODO on the starter.
 --synthetic marks the cache as an offline stand-in (vectors from app.dev_fake, not from course-embed).
+
+Session 06 chunk profiles (loaded with scripts/load_profile.py), one command per profile:
+    uv run python scripts/build_embeddings_cache.py --source-model "<id>" --profile c300 --max-tokens 300 --overlap 45
+    uv run python scripts/build_embeddings_cache.py --source-model "<id>" --profile c600 --max-tokens 600 --overlap 90
+    uv run python scripts/build_embeddings_cache.py --source-model "<id>" --profile c900 --max-tokens 900 --overlap 135
+--profile NAME writes data/cache/profiles/NAME.parquet and adds "chunk_profile": NAME to every chunk's metadata.
 """
 
 import argparse
@@ -29,6 +35,7 @@ from app.services.ingestion.pipeline import _base_metadata, file_sha256  # noqa:
 
 CORPUS = REPO_ROOT / "data" / "corpus" / "meridian"
 DEFAULT_OUT = REPO_ROOT / "data" / "cache" / "embeddings_768.parquet"
+PROFILES_DIR = REPO_ROOT / "data" / "cache" / "profiles"
 KB_BY_FOLDER = {"hr": "General", "sales": "General", "products": "Products", "operations": "Operations",
                 "it": "IT-Restricted"}  # same mapping as data/README.md; _traps/ is never bulk-loaded
 
@@ -40,7 +47,8 @@ SCHEMA = pa.schema([
 ])
 
 
-def collect_rows() -> list[dict[str, object]]:
+def collect_rows(max_tokens: int = DEFAULT_MAX_TOKENS, overlap_tokens: int = DEFAULT_OVERLAP_TOKENS,
+                 profile: str | None = None) -> list[dict[str, object]]:
     rows: list[dict[str, object]] = []
     for folder, kb_name in KB_BY_FOLDER.items():
         for path in sorted((CORPUS / folder).iterdir()):
@@ -53,9 +61,11 @@ def collect_rows() -> list[dict[str, object]]:
                 print(f"skipped {folder}/{path.name}: {exc.code}")
                 continue
             doc = Document(version=1, sha256=sha256)
-            chunks = chunk_blocks(clean_blocks(extracted.blocks), max_tokens=DEFAULT_MAX_TOKENS,
-                                  overlap_tokens=DEFAULT_OVERLAP_TOKENS,
-                                  base_metadata=_base_metadata(path, KnowledgeBase(name=kb_name), doc))
+            base = _base_metadata(path, KnowledgeBase(name=kb_name), doc)
+            if profile:
+                base["chunk_profile"] = profile
+            chunks = chunk_blocks(clean_blocks(extracted.blocks), max_tokens=max_tokens,
+                                  overlap_tokens=overlap_tokens, base_metadata=base)
             for c in chunks:
                 rows.append({
                     "kb": kb_name, "folder": folder, "filename": path.name,
@@ -70,35 +80,41 @@ def collect_rows() -> list[dict[str, object]]:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Build the shared embeddings cache.")
     parser.add_argument("--source-model", required=True, help="model id the gateway alias maps to (for meta.json)")
-    parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    parser.add_argument("--out", type=Path, default=None, help="default: embeddings_768.parquet or the profile")
     parser.add_argument("--synthetic", action="store_true", help="mark the cache as an offline stand-in")
+    parser.add_argument("--profile", choices=["c300", "c600", "c900"], help="build a Session 06 chunk profile")
+    parser.add_argument("--max-tokens", type=int, default=DEFAULT_MAX_TOKENS)
+    parser.add_argument("--overlap", type=int, default=DEFAULT_OVERLAP_TOKENS)
     args = parser.parse_args()
     settings = get_settings()
+    out = args.out or (PROFILES_DIR / f"{args.profile}.parquet" if args.profile else DEFAULT_OUT)
 
     start = time.perf_counter()
-    rows = collect_rows()
+    rows = collect_rows(args.max_tokens, args.overlap, args.profile)
     vectors = embed_texts([str(r["content"]) for r in rows])
     for row, vec in zip(rows, vectors, strict=True):
         row["embedding"] = vec
 
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    pq.write_table(pa.Table.from_pylist(rows, schema=SCHEMA), args.out, compression="zstd")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    pq.write_table(pa.Table.from_pylist(rows, schema=SCHEMA), out, compression="zstd")
     meta = {
         "embedding_alias": settings.embedding_model,
         "source_model": args.source_model,
         "dim": settings.embedding_dim,
-        "chunker": f"reference-s03 ({DEFAULT_MAX_TOKENS}/{DEFAULT_OVERLAP_TOKENS})",
+        "chunker": f"reference-s03 ({args.max_tokens}/{args.overlap})",
         "documents": len({(r["kb"], r["sha256"]) for r in rows}),
         "chunks": len(rows),
         "knowledge_bases": sorted({str(r["kb"]) for r in rows}),
         "synthetic": args.synthetic,
     }
+    if args.profile:
+        meta["profile"] = args.profile
     if args.synthetic:
         meta["note"] = ("Synthetic stand-in: hashed vectors from app.dev_fake, not from course-embed. "
                         "Rebuild with the real gateway before class.")
-    meta_path = args.out.with_suffix(".meta.json")
+    meta_path = out.with_suffix(".meta.json")
     meta_path.write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8", newline="\n")
-    print(f"Wrote {meta['documents']} documents and {meta['chunks']} chunks to {args.out.name} "
+    print(f"Wrote {meta['documents']} documents and {meta['chunks']} chunks to {out.name} "
           f"in {time.perf_counter() - start:.1f} s")
     return 0
 
