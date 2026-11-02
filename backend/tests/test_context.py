@@ -1,7 +1,7 @@
 """build_context(): order, duplicates, numbering, token budget and headers (Lab 05, step 1). No database, no network."""
 
 from app.services.ingestion.chunk import count_tokens
-from app.services.retrieval.context import build_context
+from app.services.retrieval.context import build_context, validate_citations
 
 
 def test_numbers_sources_in_rank_order(make_hit) -> None:
@@ -70,3 +70,16 @@ def test_empty_hits_give_empty_context() -> None:
     assert context.token_count == 0
     assert context.skipped_duplicates == 0
     assert context.skipped_budget == 0
+
+
+def test_header_numbers_match_citation_numbers(make_hit) -> None:
+    hits = [make_hit(1, "a.pdf", 1), make_hit(2, "b.docx", None), make_hit(3, "c.pdf", 7)]
+    context = build_context(hits, budget_tokens=2500)
+    answer = " ".join(f"Fact {s.n} [{s.n}]." for s in context.sources)
+
+    check = validate_citations(answer, context.sources)
+
+    assert [c.n for c in check.citations] == [1, 2, 3]
+    for citation in check.citations:
+        assert any(line.startswith(f"[{citation.n}] {citation.filename}") for line in context.text.splitlines())
+        assert citation.chunk_id == context.sources[citation.n - 1].hit.chunk_id
