@@ -72,6 +72,19 @@ The frontend sends `employee@meridian.example` by default. To act as another tes
 `localStorage.setItem("kh.devUser", "employee2@meridian.example")` in the browser console and reload
 (or set `VITE_DEV_USER` in `frontend/.env.development`).
 
+From Session 08, the assistant reads live data through tools. Start the mock Meridian Shipping API and load the
+inventory with its read-only role (`kh_readonly`, password from `READONLY_DATABASE_URL`) once:
+
+```bash
+docker compose up -d db shipping-api
+cd backend
+uv run python scripts/load_inventory.py   # schema inventory: 60 products, 3 warehouses, 500 orders
+```
+
+`curl -s "http://localhost:8090/shipments?order_id=10452" -H "X-Api-Key: test-shipping-key"` returns the shipment
+(PowerShell: `curl.exe`). The offline backend (`app.dev_fake`) also calls the tools for simple questions such as
+"How many HX-200 are in stock in Rotterdam?" or "When does order 10452 arrive?" (as `editor@meridian.example`).
+
 Tests marked `db` (`uv run pytest -m db`) need the running `db` service. They create and migrate their own
 database, `knowledgehub_test`, so they never touch your development data.
 
