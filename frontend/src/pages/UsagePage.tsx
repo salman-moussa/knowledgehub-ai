@@ -173,7 +173,7 @@ export function UsagePage() {
                         <tbody className="divide-y divide-slate-100 tabular-nums">
                           {rows.map((row) => (
                             <tr key={`${row.day}-${row.user_id}`}>
-                              <td className="px-3 py-2 text-slate-600">{row.day}</td>
+                              <td className="whitespace-nowrap px-3 py-2 text-slate-600">{row.day}</td>
                               <td className="max-w-56 truncate px-3 py-2" title={row.email}>{row.email}</td>
                               <td className="px-3 py-2 text-right">{row.requests}</td>
                               <td className="px-3 py-2 text-right">{row.tokens_in.toLocaleString("en-US")}</td>

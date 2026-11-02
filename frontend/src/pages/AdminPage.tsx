@@ -129,6 +129,12 @@ export function AdminPage() {
       ) : (
         <div className="mx-auto grid w-full max-w-6xl gap-6 px-4 py-6 md:grid-cols-[15rem_minmax(0,1fr)]">
           <aside>
+            {user?.role === "admin" ? (
+              // Session 10: admins only; the backend refuses everyone else with 403
+              <a href="/admin/usage" className="mb-4 block rounded-md px-1 text-sm text-slate-700 underline-offset-2 hover:underline">
+                Usage and cost
+              </a>
+            ) : null}
             <h2 className="mb-2 px-1 text-xs font-medium uppercase tracking-wide text-slate-500">Knowledge bases</h2>
             <KbList kbs={kbs} selectedId={kbId} onSelect={selectKb} />
           </aside>

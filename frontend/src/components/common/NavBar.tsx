@@ -9,16 +9,13 @@ interface NavLink {
 const LINKS: NavLink[] = [{ href: "/", label: "Chat" }];
 /** Shown to editors and admins only. Hiding it is usability: the backend refuses everyone else (403). */
 const ADMIN_LINK: NavLink = { href: "/admin", label: "Admin" };
-/** Admins only (Session 10). The backend refuses everyone else with 403. */
-const USAGE_LINK: NavLink = { href: "/admin/usage", label: "Usage" };
 
 /** Page links, the signed-in user and Sign out (provided, Session 9). */
 export function NavBar() {
   const { user, logout } = useAuth();
   if (user === null) return null;
   const here = window.location.pathname;
-  const links = user.role === "admin" || user.role === "editor" ? [...LINKS, ADMIN_LINK] : [...LINKS];
-  if (user.role === "admin") links.push(USAGE_LINK);
+  const links = user.role === "admin" || user.role === "editor" ? [...LINKS, ADMIN_LINK] : LINKS;
   return (
     <nav aria-label="Main" className="ml-auto flex shrink-0 items-center gap-1 text-sm">
       {links.map((link) => (
