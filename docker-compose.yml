@@ -1,4 +1,4 @@
-# Development services. Start the database with: docker compose up -d db
+# Development services. Start them with: docker compose up -d db shipping-api
 services:
   db:
     image: pgvector/pgvector:pg17
@@ -12,6 +12,21 @@ services:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Mock of the external Meridian Shipping API (Session 8). The key comes from SHIPPING_API_KEY in .env.
+  shipping-api:
+    build: ./mock-services/shipping-api
+    environment:
+      SHIPPING_API_KEY: ${SHIPPING_API_KEY:-test-shipping-key}
+    ports:
+      - "8090:8090"
+    volumes:
+      - ./data/seed/shipments.json:/data/shipments.json:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8090/health')"]
       interval: 5s
       timeout: 3s
       retries: 10
