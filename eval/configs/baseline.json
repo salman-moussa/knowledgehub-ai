@@ -1,0 +1,1 @@
+{"squad": "baseline", "mode": "vector", "chunk_profile": "c600", "candidate_k": 20, "w_vector": 1.0, "w_keyword": 1.0, "keyword_match": "any", "rerank": false}

@@ -1,0 +1,9 @@
+{
+  "embedding_alias": "course-embed",
+  "source_model": "dev-fake-hash-v1",
+  "dim": 768,
+  "dataset": "retrieval_eval.jsonl",
+  "questions": 30,
+  "synthetic": true,
+  "note": "Synthetic stand-in: hashed vectors from app.dev_fake, not from course-embed."
+}

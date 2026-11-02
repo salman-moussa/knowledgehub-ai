@@ -25,4 +25,5 @@ Thumbs.db
 
 # local outputs
 eval/results/
+eval/reports/
 backups/
