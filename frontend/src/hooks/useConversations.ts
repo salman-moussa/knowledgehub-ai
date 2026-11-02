@@ -14,6 +14,7 @@ export function toChatMessages(stored: StoredMessage[]): ChatMessage[] {
             content: m.content,
             status: "done",
             ...(m.citations ? { citations: m.citations } : {}),
+            ...(m.tool_calls ? { toolCalls: m.tool_calls } : {}),
             ...(m.rewritten_query ? { rewrittenQuery: m.rewritten_query } : {}),
           },
         ],

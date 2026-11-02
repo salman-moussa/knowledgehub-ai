@@ -12,6 +12,20 @@ export interface ChatMessage {
   citations?: Citation[];
   /** Conversations only, on user messages: the standalone query retrieval searched for, when it was rewritten. */
   rewrittenQuery?: string;
+  /** Conversations only, on assistant messages: the live data tools the backend ran for this answer (Session 8). */
+  toolCalls?: ToolCallInfo[];
+}
+
+/** One executed tool call: the `tool_call` SSE event and an entry of a stored message's `tool_calls`. */
+export interface ToolCallInfo {
+  id: string;
+  name: string;
+  /** The arguments as the model wrote them (JSON text). */
+  arguments: string;
+  ok: boolean;
+  /** An error code such as "permission_denied" when ok is false. */
+  error: string | null;
+  iteration: number;
 }
 
 export interface ApiMessage {
@@ -49,6 +63,7 @@ export interface DoneData {
 export type StreamEvent =
   | { event: "token"; data: { text: string } }
   | { event: "citations"; data: { citations: Citation[] } }
+  | { event: "tool_call"; data: ToolCallInfo }
   | { event: "done"; data: DoneData }
   | { event: "error"; data: { code: string; message: string } };
 
@@ -78,5 +93,6 @@ export interface StoredMessage {
   content: string;
   rewritten_query: string | null;
   citations: Citation[] | null;
+  tool_calls?: ToolCallInfo[] | null;
   created_at: string;
 }

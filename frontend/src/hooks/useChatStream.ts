@@ -64,6 +64,9 @@ export function useChatStream() {
           } else if (event.event === "citations") {
             const citations = event.data.citations;
             updateMessage(assistantId, (m) => ({ ...m, citations }));
+          } else if (event.event === "tool_call") {
+            const call = event.data;
+            updateMessage(assistantId, (m) => ({ ...m, toolCalls: [...(m.toolCalls ?? []), call] }));
           } else if (event.event === "done") {
             // In RAG mode the server sends the validated answer (invalid markers removed); it replaces the streamed text.
             const answer = event.data.answer;

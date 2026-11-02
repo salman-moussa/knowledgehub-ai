@@ -1,6 +1,7 @@
 import type { ChatMessage } from "../../types/api";
 import { Spinner } from "../common/Spinner";
 import { CitationList } from "./CitationList";
+import { ToolCallChips } from "./ToolCallChips";
 
 interface MessageBubbleProps {
   message: ChatMessage;
@@ -19,6 +20,7 @@ export function MessageBubble({ message }: MessageBubbleProps) {
     <div className={`flex flex-col ${isUser ? "items-end" : "items-start"}`}>
       <div className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${bubbleStyle}`}>
         <span className="sr-only">{isUser ? "You said:" : "Assistant said:"}</span>
+        {message.toolCalls ? <ToolCallChips calls={message.toolCalls} /> : null}
         {waitingForFirstToken ? (
           <Spinner label="Assistant is typing" />
         ) : (

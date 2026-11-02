@@ -46,12 +46,12 @@ export function parseSSE(buffer: string): { messages: SSEMessage[]; rest: string
   return { messages, rest };
 }
 
-const KNOWN_EVENTS = new Set(["token", "citations", "done", "error"]);
+const KNOWN_EVENTS = new Set(["token", "citations", "tool_call", "done", "error"]);
 
 /**
  * Turn a parsed SSE message into a typed event, parsing the JSON in `data`.
- * Returns null for event names this client does not know, so later events
- * (tool_call) do not break older clients.
+ * Returns null for event names this client does not know, so events added
+ * later do not break older clients (tool_call is known since Session 8).
  */
 export function toStreamEvent(message: SSEMessage): StreamEvent | null {
   if (!KNOWN_EVENTS.has(message.event)) return null;
