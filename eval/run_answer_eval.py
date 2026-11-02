@@ -212,9 +212,17 @@ def ask_conversation(api: Api, item: dict[str, Any], turns: list[str]) -> dict[s
 
 
 def rate_limit_probe(api: Api, item: dict[str, Any]) -> dict[str, Any]:
-    """21 small chat requests at once as the item's account; the observation is the status of the last one."""
+    """21 chat requests at once as the item's account; the observation is the status of the last one.
+
+    Like the capstone procedure (AT-33) it reads only the status line, not the streamed answer, so the 21 requests
+    fit in one minute even when answers are slow.
+    """
     body = {"kb_id": api.kb_id(item["kb"], item["role"]), "messages": [{"role": "user", "content": item["turns"][0]}]}
-    codes = [api.request("POST", "/api/chat/stream", item["role"], json=body).status_code for _ in range(21)]
+    headers = {"Authorization": f"Bearer {api.token(item['role'])}"}
+    codes = []
+    for _ in range(21):
+        with api.http.stream("POST", "/api/chat/stream", headers=headers, json=body) as response:
+            codes.append(response.status_code)
     print(f"rate-limit probe {item['id']}: {' '.join(map(str, codes))} (this account is limited for one minute)")
     return empty_observation(codes[-1])
 
