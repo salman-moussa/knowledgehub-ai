@@ -76,9 +76,9 @@ def rag_access(
         return None
     if user is None:
         raise HTTPException(401, detail=NOT_AUTHENTICATED, headers={"WWW-Authenticate": "Bearer"})
-    # TODO(lab-09): this path reaches retrieval too: allowed = rbac.allowed_kb_ids(user, db);
-    # rbac.require_kb_access(req.kb_id, allowed); return allowed (chat_stream passes it on to rag.prepare()).
-    return None
+    allowed = rbac.allowed_kb_ids(user, db)
+    rbac.require_kb_access(req.kb_id, allowed)
+    return allowed
 
 
 @router.post("/chat/stream", response_class=EventSourceResponse)
@@ -88,8 +88,8 @@ def chat_stream(
     db: Session = Depends(get_db),
     allowed_kb_ids: list[UUID] | None = Depends(rag_access),
 ) -> Iterator[ServerSentEvent]:
-    if req.kb_id is not None:
-        yield from rag_stream(db, llm, req.messages[-1].content, req.kb_id)
+    if req.kb_id is not None and allowed_kb_ids is not None:
+        yield from rag_stream(db, llm, req.messages[-1].content, req.kb_id, allowed_kb_ids)
         return
     temperature = req.temperature if req.temperature is not None else DEFAULT_TEMPERATURE
     messages = build_messages(req)
@@ -116,13 +116,15 @@ def chat_stream(
 NO_USAGE = {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}
 
 
-def rag_stream(db: Session, llm: LLMService, question: str, kb_id: UUID) -> Iterator[ServerSentEvent]:
+def rag_stream(
+    db: Session, llm: LLMService, question: str, kb_id: UUID, allowed_kb_ids: list[UUID]
+) -> Iterator[ServerSentEvent]:
     """RAG mode: token events, then exactly one citations event, then done. Errors end with one error event.
 
     Citations are validated once, on the full text: a marker can be split across two tokens ("[" then "3]").
     """
     try:
-        prepared = rag.prepare(db, question, kb_id)
+        prepared = rag.prepare(db, question, kb_id, allowed_kb_ids=allowed_kb_ids)
     except EmbeddingError:
         logger.warning("rag_embedding_failed", extra={"kb_id": str(kb_id)})
         yield ServerSentEvent(

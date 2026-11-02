@@ -51,12 +51,12 @@ def rag_answer(
     settings = get_settings()
     if db.get(KnowledgeBase, body.kb_id) is None:
         raise HTTPException(404, detail={"code": "kb_not_found", "message": "knowledge base not found"})
-    # TODO(lab-09): allowed = rbac.allowed_kb_ids(user, db); rbac.require_kb_access(body.kb_id, allowed);
-    # then pass allowed_kb_ids=allowed to rag.answer().
+    allowed = rbac.allowed_kb_ids(user, db)
+    rbac.require_kb_access(body.kb_id, allowed)
 
     start = time.perf_counter()
     try:
-        outcome = rag.answer(db, llm, body.question, body.kb_id, top_k=body.top_k)
+        outcome = rag.answer(db, llm, body.question, body.kb_id, allowed_kb_ids=allowed, top_k=body.top_k)
     except EmbeddingError:
         logger.warning("rag_embedding_failed", extra={"kb_id": str(body.kb_id)})
         raise HTTPException(

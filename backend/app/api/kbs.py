@@ -17,8 +17,8 @@ router = APIRouter(prefix="/kbs", tags=["knowledge bases"])
 
 @router.get("", response_model=list[KnowledgeBaseOut])
 def list_kbs(db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> list[KnowledgeBase]:
-    # TODO(lab-09): list only the knowledge bases whose id is in rbac.allowed_kb_ids(user, db)
-    return list(db.scalars(select(KnowledgeBase).order_by(KnowledgeBase.name)))
+    allowed = rbac.allowed_kb_ids(user, db)
+    return list(db.scalars(select(KnowledgeBase).where(KnowledgeBase.id.in_(allowed)).order_by(KnowledgeBase.name)))
 
 
 @router.get("/{kb_id}/documents")

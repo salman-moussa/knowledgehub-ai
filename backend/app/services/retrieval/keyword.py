@@ -12,19 +12,17 @@ from app.schemas import SearchHit
 
 _WORD = re.compile(r"\w[\w-]*")   # keeps codes like TL-55 and MER-HR-014 together
 
-# TODO(lab-09): in KEYWORD_SQL replace "c.kb_id = :kb_id" with the conditions
-#   c.kb_id = ANY(:allowed_kb_ids) AND (CAST(:kb_id AS uuid) IS NULL OR c.kb_id = CAST(:kb_id AS uuid))
-# next to c.tsv @@ q, and select c.kb_id.
 KEYWORD_SQL = text(
     """
-    SELECT c.id AS chunk_id, c.document_id, d.filename, c.page_start, c.page_end,
+    SELECT c.id AS chunk_id, c.document_id, c.kb_id, d.filename, c.page_start, c.page_end,
            c.section, c.content, ts_rank_cd(c.tsv, q, 32) AS score
     FROM chunks AS c
     JOIN documents AS d ON d.id = c.document_id
     CROSS JOIN websearch_to_tsquery('english', :query) AS q
-    WHERE c.kb_id = :kb_id
+    WHERE c.tsv @@ q
+      AND c.kb_id = ANY(:allowed_kb_ids)
+      AND (CAST(:kb_id AS uuid) IS NULL OR c.kb_id = CAST(:kb_id AS uuid))
       AND d.status = 'indexed'
-      AND c.tsv @@ q
     ORDER BY score DESC, c.id
     LIMIT :top_k
     """
@@ -43,12 +41,12 @@ def search(
     kb_id: UUID | None = None,
     top_k: int = 10,
     *,
-    allowed_kb_ids: list[UUID] | None = None,  # TODO(lab-09): required (no default), used in the SQL
+    allowed_kb_ids: list[UUID],
     match: Literal["any", "all"] = "any",
 ) -> list[SearchHit]:
-    # TODO(lab-09): if allowed_kb_ids is empty, return [] at once (fail closed).
+    """Full-text matches among the knowledge bases in allowed_kb_ids (required); kb_id narrows to one of them."""
     query_text = to_query_text(query, match)
-    if not query_text.strip():
+    if not allowed_kb_ids or not query_text.strip():
         return []
-    rows = db.execute(KEYWORD_SQL, {"query": query_text, "kb_id": kb_id, "top_k": top_k}).mappings()
+    rows = db.execute(KEYWORD_SQL, {"query": query_text, "allowed_kb_ids": list(allowed_kb_ids), "kb_id": kb_id, "top_k": top_k}).mappings()
     return [SearchHit(**row, keyword_rank=rank) for rank, row in enumerate(rows, start=1)]

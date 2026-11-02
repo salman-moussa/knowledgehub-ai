@@ -47,19 +47,21 @@ def search(
         )
     if db.get(KnowledgeBase, req.kb_id) is None:
         raise HTTPException(404, detail={"code": "kb_not_found", "message": "knowledge base not found"})
-    # TODO(lab-09): allowed = rbac.allowed_kb_ids(user, db); rbac.require_kb_access(req.kb_id, allowed);
-    # then pass allowed_kb_ids=allowed to every search below.
+    allowed = rbac.allowed_kb_ids(user, db)
+    rbac.require_kb_access(req.kb_id, allowed)  # a clear 403; the SQL filter below is the safety net
 
     start = time.perf_counter()
     try:
         if req.mode == "vector":
-            hits = vector.search(db, req.query, req.kb_id, req.top_k, req.filters, embed=embed)
+            hits = vector.search(db, req.query, req.kb_id, req.top_k, req.filters, allowed_kb_ids=allowed, embed=embed)
         elif req.mode == "keyword":
-            hits = keyword.search(db, req.query, req.kb_id, req.top_k, match=req.keyword_match)
+            hits = keyword.search(db, req.query, req.kb_id, req.top_k, allowed_kb_ids=allowed,
+                                  match=req.keyword_match)
         else:
             # hybrid.search() calls vector.search() with the default embedder (it has no embed parameter)
-            hits = hybrid.search(db, req.query, req.kb_id, req.top_k, candidate_k=req.candidate_k,
-                                 w_vector=req.w_vector, w_keyword=req.w_keyword, keyword_match=req.keyword_match)
+            hits = hybrid.search(db, req.query, req.kb_id, req.top_k, allowed_kb_ids=allowed,
+                                 candidate_k=req.candidate_k, w_vector=req.w_vector, w_keyword=req.w_keyword,
+                                 keyword_match=req.keyword_match)
     except EmbeddingError:
         logger.warning("search_embedding_failed", extra={"kb_id": str(req.kb_id)})
         raise HTTPException(

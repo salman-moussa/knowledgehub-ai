@@ -94,14 +94,14 @@ def prepare(
     kb_id: UUID,
     top_k: int | None = None,
     *,
-    allowed_kb_ids: list[UUID] | None = None,  # TODO(lab-09): required (no default), passed to retrieval
+    allowed_kb_ids: list[UUID],
     retrieval_query: str | None = None,
     history: list[dict[str, str]] | None = None,
 ) -> Prepared:
     """Retrieve with retrieval_query (the standalone rewrite) when given; the model always gets the question."""
     settings = get_settings()
-    # TODO(lab-09): pass allowed_kb_ids to hybrid.retrieve()
-    hits = hybrid.retrieve(db, retrieval_query or question, kb_id, top_k or settings.rag_top_k, RAG_RETRIEVAL)
+    hits = hybrid.retrieve(db, retrieval_query or question, kb_id, top_k or settings.rag_top_k, RAG_RETRIEVAL,
+                           allowed_kb_ids=allowed_kb_ids)
     # RRF scores only order the hits. The gate needs a similarity, and a keyword match alone is not evidence.
     best = max((h.vector_score or 0.0 for h in hits), default=0.0)
     if best < settings.rag_min_score:
@@ -150,10 +150,10 @@ def answer(
     kb_id: UUID,
     history: list[dict[str, str]] | None = None,   # used from Session 7
     *,
-    allowed_kb_ids: list[UUID] | None = None,  # TODO(lab-09): required (no default), passed to prepare()
+    allowed_kb_ids: list[UUID],
     top_k: int | None = None,
 ) -> RagOutcome:
-    prepared = prepare(db, question, kb_id, top_k, history=history)
+    prepared = prepare(db, question, kb_id, top_k, allowed_kb_ids=allowed_kb_ids, history=history)
     if prepared.abstain_reason is not None or prepared.context is None:
         return RagOutcome(prepared, abstain(prepared.abstain_reason or "no_context"), None)
     result = llm.chat(prepared.messages, temperature=0.0)
@@ -175,7 +175,7 @@ def stream_answer(
     question: str,
     kb_id: UUID,
     *,
-    allowed_kb_ids: list[UUID] | None = None,  # TODO(lab-09): required (no default), passed to prepare()
+    allowed_kb_ids: list[UUID],
     history: list[dict[str, str]] | None = None,
     retrieval_query: str | None = None,
     user: User | None = None,
@@ -191,7 +191,8 @@ def stream_answer(
     """
     start = time.perf_counter()
     with SessionLocal() as db:
-        prepared = prepare(db, question, kb_id, history=history, retrieval_query=retrieval_query)
+        prepared = prepare(db, question, kb_id, allowed_kb_ids=allowed_kb_ids, history=history,
+                           retrieval_query=retrieval_query)
     if user is not None and registry.schemas_for(user.role):
         yield from _answer_with_tools(question, prepared, history, user, start)
         return

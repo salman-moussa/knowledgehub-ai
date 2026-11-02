@@ -21,23 +21,28 @@ Embedder = Callable[[list[str]], list[list[float]]]
 
 def search(db: Session, query: str, kb_id: UUID | None = None, top_k: int = 5,
            filters: SearchFilters | None = None, *,
-           allowed_kb_ids: list[UUID] | None = None,  # TODO(lab-09): required (no default), used in the SQL
+           allowed_kb_ids: list[UUID],
            embed: Embedder | None = None) -> list[SearchHit]:
-    # TODO(lab-09): if allowed_kb_ids is empty, return [] at once (fail closed).
+    """Nearest chunks among the knowledge bases in allowed_kb_ids (required: forgetting it is a TypeError).
+    kb_id narrows the search to one of them; None searches all of them."""
+    if not allowed_kb_ids:
+        return []  # fail closed, without a database round trip
     [qvec] = (embed or embed_texts)([query])  # embed_texts is looked up at call time, so tests can replace it
-    # TODO(lab-09): replace "c.kb_id = :kb_id" with the three conditions from Lab 09 step 2a:
-    #   c.kb_id = ANY(:allowed_kb_ids)
-    #   (CAST(:kb_id AS uuid) IS NULL OR c.kb_id = CAST(:kb_id AS uuid))
-    #   d.status = 'indexed'  (already here)
-    # and select c.kb_id, so every hit says which knowledge base it came from.
-    where = ["c.kb_id = :kb_id", "d.status = 'indexed'", "c.embedding IS NOT NULL"]
-    params: dict[str, object] = {"qvec": to_pgvector(qvec), "kb_id": kb_id, "top_k": top_k}
+    # Permission first, in the same query that ranks: forbidden chunks never compete and never leave the database.
+    where = [
+        "c.kb_id = ANY(:allowed_kb_ids)",
+        "(CAST(:kb_id AS uuid) IS NULL OR c.kb_id = CAST(:kb_id AS uuid))",
+        "d.status = 'indexed'",
+        "c.embedding IS NOT NULL",
+    ]
+    params: dict[str, object] = {"qvec": to_pgvector(qvec), "allowed_kb_ids": list(allowed_kb_ids), "kb_id": kb_id,
+                                 "top_k": top_k}
     if filters and filters.filenames:
         where.append("d.filename = ANY(:filenames)")
         params["filenames"] = filters.filenames
     # Only fixed fragments from this file go into the f-string; every value is a bound parameter.
     sql = text(f"""
-        SELECT c.id AS chunk_id, c.document_id, d.filename,
+        SELECT c.id AS chunk_id, c.document_id, c.kb_id, d.filename,
                c.page_start, c.page_end, c.section, c.content,
                1 - (c.embedding <=> CAST(:qvec AS vector)) AS score
         FROM chunks AS c

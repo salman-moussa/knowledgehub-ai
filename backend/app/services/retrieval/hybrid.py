@@ -32,15 +32,14 @@ def search(
     kb_id: UUID | None = None,
     top_k: int = 10,
     *,
-    allowed_kb_ids: list[UUID] | None = None,  # TODO(lab-09): required (no default), passed to both searches
+    allowed_kb_ids: list[UUID],
     candidate_k: int = 20,
     w_vector: float = 1.0,
     w_keyword: float = 1.0,
     keyword_match: Literal["any", "all"] = "any",
 ) -> list[SearchHit]:
-    # TODO(lab-09): pass allowed_kb_ids to both searches
-    vec = vector.search(db, query, kb_id, top_k=candidate_k)
-    kw = keyword.search(db, query, kb_id, top_k=candidate_k, match=keyword_match)
+    vec = vector.search(db, query, kb_id, top_k=candidate_k, allowed_kb_ids=allowed_kb_ids)
+    kw = keyword.search(db, query, kb_id, top_k=candidate_k, allowed_kb_ids=allowed_kb_ids, match=keyword_match)
     scores = rrf_scores([[h.chunk_id for h in vec], [h.chunk_id for h in kw]], weights=[w_vector, w_keyword])
     by_id = {h.chunk_id: h for h in kw} | {h.chunk_id: h for h in vec}
     vector_rank = {h.chunk_id: r for r, h in enumerate(vec, start=1)}
@@ -65,7 +64,7 @@ def retrieve(
     top_k: int,
     config: RetrievalConfig,
     *,
-    allowed_kb_ids: list[UUID] | None = None,  # TODO(lab-09): required (no default), passed to every search
+    allowed_kb_ids: list[UUID],
 ) -> list[SearchHit]:
     """Provided: run the retriever named in the config. The eval runner and the tournament call this.
 
@@ -74,10 +73,10 @@ def retrieve(
     """
     depth = max(top_k, min(config.candidate_k, RERANK_SHORTLIST)) if config.rerank else top_k
     if config.mode == "vector":
-        hits = vector.search(db, query, kb_id, top_k=depth)
+        hits = vector.search(db, query, kb_id, top_k=depth, allowed_kb_ids=allowed_kb_ids)
     elif config.mode == "keyword":
-        hits = keyword.search(db, query, kb_id, top_k=depth, match=config.keyword_match)
+        hits = keyword.search(db, query, kb_id, top_k=depth, allowed_kb_ids=allowed_kb_ids, match=config.keyword_match)
     else:
-        hits = search(db, query, kb_id, top_k=depth, candidate_k=config.candidate_k, w_vector=config.w_vector,
-                      w_keyword=config.w_keyword, keyword_match=config.keyword_match)
+        hits = search(db, query, kb_id, top_k=depth, allowed_kb_ids=allowed_kb_ids, candidate_k=config.candidate_k,
+                      w_vector=config.w_vector, w_keyword=config.w_keyword, keyword_match=config.keyword_match)
     return rerank.rerank(query, hits, top_k) if config.rerank else hits

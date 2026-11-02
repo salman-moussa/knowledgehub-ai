@@ -67,8 +67,8 @@ def readable_conversation(
 ) -> Conversation:
     """The owner check plus the knowledge base check, for every new message. It is a dependency because the
     body of the streaming route runs after the 200 has been sent: a 403 raised there could not reach the client."""
-    # TODO(lab-09): check the STORED conversation.kb_id (never a kb_id from the request body):
-    # rbac.require_kb_access(conversation.kb_id, rbac.allowed_kb_ids(user, db))
+    # The STORED kb_id, never one from the request: rights removed yesterday stop an old conversation today.
+    rbac.require_kb_access(conversation.kb_id, rbac.allowed_kb_ids(user, db))
     return conversation
 
 
@@ -88,9 +88,9 @@ def list_conversations(
 def create_conversation(
     body: ConversationCreate, db: Session = Depends(get_db), user: User = Depends(get_current_user)
 ) -> Conversation:
-    # TODO(lab-09): check knowledge base access: rbac.require_kb_access(body.kb_id, rbac.allowed_kb_ids(user, db))
     if db.get(KnowledgeBase, body.kb_id) is None:
         raise HTTPException(404, detail={"code": "kb_not_found", "message": "knowledge base not found"})
+    rbac.require_kb_access(body.kb_id, rbac.allowed_kb_ids(user, db))
     conversation = Conversation(user_id=user.id, kb_id=body.kb_id, title=body.title)
     db.add(conversation)
     db.commit()
@@ -118,7 +118,6 @@ def post_message(
 ) -> Iterator[ServerSentEvent]:
     """Owner check (dependency), history from the database, window, rewrite, store the user message, stream the
     answer, store the assistant message. Ends with exactly one done event or one error event."""
-    # TODO(lab-09): pass allowed_kb_ids=rbac.allowed_kb_ids(user, db) to rag.stream_answer()
     rows = db.scalars(
         select(Message)
         .where(Message.conversation_id == conversation.id, Message.role.in_(("user", "assistant")))
@@ -146,7 +145,8 @@ def post_message(
     usage: dict[str, Any] = {}
     try:
         for kind, payload in rag.stream_answer(
-            body.content, conversation.kb_id, history=recent, retrieval_query=rewritten, user=user
+            body.content, conversation.kb_id, allowed_kb_ids=rbac.allowed_kb_ids(user, db), history=recent,
+            retrieval_query=rewritten, user=user,
         ):
             if kind == "tool_call":
                 tool_calls.append(payload)
