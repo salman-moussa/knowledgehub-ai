@@ -7,7 +7,7 @@ os.environ["LLM_API_KEY"] = "sk-test-not-real"                  # dummy value, n
 os.environ["TIKTOKEN_CACHE_DIR"] = str(Path(__file__).parent / "fixtures" / "tiktoken")
 
 from collections.abc import Callable, Iterator  # noqa: E402
-from uuid import NAMESPACE_URL, UUID, uuid5  # noqa: E402
+from uuid import NAMESPACE_URL, UUID, uuid4, uuid5  # noqa: E402
 
 import pytest  # noqa: E402
 from alembic import command  # noqa: E402
@@ -19,8 +19,11 @@ from sqlalchemy.exc import OperationalError  # noqa: E402
 from sqlalchemy.orm import Session  # noqa: E402
 
 from app.config import get_settings  # noqa: E402
+from app.db import get_db  # noqa: E402
 from app.main import app  # noqa: E402
+from app.models import Conversation, Message, User  # noqa: E402
 from app.schemas import SearchHit  # noqa: E402
+from app.services import llm as llm_module  # noqa: E402
 from app.services.llm import ChatResult, StreamChunk, Usage, get_llm  # noqa: E402
 
 
@@ -35,7 +38,9 @@ class FakeLLM:
         self.tokens: list[str] = ["Hello", " from the", " fake model."]
         self.stream_error_at: int | None = None
 
-    def chat(self, messages: list[dict[str, str]], temperature: float = 0.2) -> ChatResult:
+    def chat(
+        self, messages: list[dict[str, str]], temperature: float = 0.2, max_tokens: int | None = None
+    ) -> ChatResult:
         self.calls.append(list(messages))
         self.temperatures.append(temperature)
         if self.error is not None:
@@ -62,9 +67,11 @@ class FakeLLM:
 
 
 @pytest.fixture
-def fake_llm() -> Iterator[FakeLLM]:
+def fake_llm(monkeypatch: pytest.MonkeyPatch) -> Iterator[FakeLLM]:
+    """Routes get it through Depends(get_llm); code outside a request (llm.chat(), rag.stream_answer) too."""
     fake = FakeLLM()
     app.dependency_overrides[get_llm] = lambda: fake
+    monkeypatch.setattr(llm_module, "get_llm", lambda: fake)
     yield fake
     app.dependency_overrides.clear()
 
@@ -154,3 +161,53 @@ def db_session(db_engine: Engine) -> Iterator[Session]:
 def kb_general(db_session: Session) -> UUID:
     """Id of the General knowledge base (seeded by migration 0002)."""
     return db_session.execute(text("SELECT id FROM knowledge_bases WHERE name = 'General'")).scalar_one()
+
+
+@pytest.fixture
+def db(db_session: Session) -> Iterator[Session]:
+    """The test database session, also used by the app (get_db is overridden) so tests see what routes wrote."""
+    app.dependency_overrides[get_db] = lambda: db_session
+    yield db_session
+    app.dependency_overrides.pop(get_db, None)
+
+
+# ---------------------------------------------------------------------------
+# Conversations (Session 7): users, conversations and the development identity header.
+# ---------------------------------------------------------------------------
+MakeUser = Callable[..., User]
+MakeConversation = Callable[..., Conversation]
+
+
+def as_user(user: User) -> dict[str, str]:
+    """Request headers that identify `user` (development identity; Session 9 switches to a bearer token)."""
+    return {"X-Dev-User": user.email}
+
+
+@pytest.fixture
+def make_user(db: Session) -> MakeUser:
+    """make_user(role="employee", department="Sales") -> a new user with a unique email (no password)."""
+
+    def _make(role: str = "employee", department: str | None = "Sales") -> User:
+        user = User(email=f"user-{uuid4().hex[:8]}@meridian.example", password_hash="not-a-real-hash",
+                    role=role, department=department)
+        db.add(user)
+        db.flush()
+        return user
+
+    return _make
+
+
+@pytest.fixture
+def make_conversation(db: Session, kb_general: UUID) -> MakeConversation:
+    """make_conversation(owner) -> a General conversation that holds one stored user message."""
+
+    def _make(owner: User, *, kb_id: UUID | None = None,
+              content: str = "This is my secret question about salary bands.") -> Conversation:
+        conversation = Conversation(user_id=owner.id, kb_id=kb_id or kb_general, title=content[:60])
+        db.add(conversation)
+        db.flush()
+        db.add(Message(conversation_id=conversation.id, role="user", content=content))
+        db.flush()
+        return conversation
+
+    return _make
