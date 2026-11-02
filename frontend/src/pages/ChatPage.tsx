@@ -1,21 +1,42 @@
-import { useState } from "react";
-import { KNOWLEDGE_BASES } from "../api/knowledgeBases";
+import { useEffect, useState } from "react";
+import { listKbs } from "../api/client";
 import { ChatLayout } from "../components/chat/ChatLayout";
 import { Composer } from "../components/chat/Composer";
 import { ConversationSidebar } from "../components/chat/ConversationSidebar";
 import { MessageList } from "../components/chat/MessageList";
 import { EmptyState } from "../components/common/EmptyState";
 import { ErrorBanner } from "../components/common/ErrorBanner";
+import { NavBar } from "../components/common/NavBar";
 import { useChatStream } from "../hooks/useChatStream";
 import { useConversations } from "../hooks/useConversations";
+import type { KnowledgeBase } from "../types/api";
 
 export function ChatPage() {
   const { messages, status, error, send, stop, retry, load } = useChatStream();
   const { conversations, activeId, loading, error: listError, refresh, startNew, select, clearActive } =
     useConversations();
-  const [kbId, setKbId] = useState(KNOWLEDGE_BASES[0].id); // "" = plain chat without documents (not stored)
+  const [kbs, setKbs] = useState<KnowledgeBase[]>([]);
+  const [kbId, setKbId] = useState(""); // "" = plain chat without documents (not stored)
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
+  const [kbError, setKbError] = useState<string | null>(null);
+
+  // The knowledge bases this user may read (GET /api/kbs, Session 9). The first one is the default.
+  useEffect(() => {
+    let cancelled = false;
+    listKbs()
+      .then((list) => {
+        if (cancelled) return;
+        setKbs(list);
+        setKbId((current) => current || (list[0]?.id ?? ""));
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) setKbError(err instanceof Error ? err.message : "The knowledge bases could not be loaded.");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const isStreaming = status === "streaming";
   // A stored conversation always answers from the knowledge base it was created with.
   const active = conversations.find((c) => c.id === activeId);
@@ -61,7 +82,7 @@ export function ChatPage() {
       loading={loading}
     />
   );
-  const bannerText = error ?? startError ?? listError;
+  const bannerText = error ?? startError ?? listError ?? kbError;
 
   return (
     <div className="flex h-dvh bg-slate-50">
@@ -94,6 +115,7 @@ export function ChatPage() {
       ) : null}
       <div className="min-w-0 flex-1">
         <ChatLayout
+          headerEnd={<NavBar />}
           headerStart={
             <button
               type="button"
@@ -120,7 +142,7 @@ export function ChatPage() {
                   className="min-w-0 rounded-md border border-slate-300 bg-white px-2 py-1 text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 disabled:bg-slate-100 disabled:text-slate-500"
                 >
                   <option value="">No documents (plain chat, not saved)</option>
-                  {KNOWLEDGE_BASES.map((kb) => (
+                  {kbs.map((kb) => (
                     <option key={kb.id} value={kb.id}>
                       {kb.name}
                     </option>

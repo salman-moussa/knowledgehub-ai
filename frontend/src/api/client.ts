@@ -1,16 +1,18 @@
-import type { ApiMessage, Conversation, StoredMessage, StreamEvent } from "../types/api";
+import type { ApiMessage, Conversation, KnowledgeBase, StoredMessage, StreamEvent, User } from "../types/api";
 
 /** Backend address. Set VITE_API_BASE_URL in frontend/.env.development to change it (not a secret). */
 export const API_BASE_URL: string = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
 
-/** An HTTP error from the backend, carrying the safe message from its error body. */
+/** An HTTP error from the backend, carrying the code and the safe message from its error body. */
 export class ApiError extends Error {
   readonly status: number;
+  readonly code: string;
 
-  constructor(status: number, message: string) {
+  constructor(status: number, code: string, message: string) {
     super(message);
     this.name = "ApiError";
     this.status = status;
+    this.code = code;
   }
 }
 
@@ -58,61 +60,112 @@ export function toStreamEvent(message: SSEMessage): StreamEvent | null {
   return { event: message.event, data: JSON.parse(message.data) } as StreamEvent;
 }
 
-/** The safe message from an error body `{"detail": {"code", "message"}}`, or a plain fallback. */
-async function readErrorMessage(response: Response): Promise<string> {
-  try {
-    const body = (await response.json()) as { detail?: { message?: unknown } };
-    if (typeof body.detail?.message === "string") return body.detail.message;
-  } catch {
-    // the body was not JSON; use the fallback below
-  }
-  if (response.status === 422) return "The question could not be sent. Check its length and try again.";
-  return `The server returned an error (HTTP ${response.status}). Please try again.`;
+interface ErrorBody {
+  detail?: { code?: unknown; message?: unknown } | string;
 }
 
-const DEFAULT_DEV_USER = "employee@meridian.example";
+/** An ApiError from an error body `{"detail": {"code", "message"}}`, or a plain fallback. */
+async function toApiError(response: Response): Promise<ApiError> {
+  let code = `http_${response.status}`;
+  let message = `The server returned an error (HTTP ${response.status}). Please try again.`;
+  if (response.status === 422) message = "The question could not be sent. Check its length and try again.";
+  try {
+    const body = (await response.json()) as ErrorBody;
+    if (typeof body.detail === "object" && body.detail !== null) {
+      if (typeof body.detail.code === "string") code = body.detail.code;
+      if (typeof body.detail.message === "string") message = body.detail.message;
+    }
+  } catch {
+    // the body was not JSON; keep the fallback
+  }
+  return new ApiError(response.status, code, message);
+}
+
+const TOKEN_KEY = "kh.token";
+/** Sent on window when the backend answers 401: the token expired or was rejected. useAuth() signs out. */
+export const UNAUTHORIZED_EVENT = "kh:unauthorized";
+
+/** The access token from POST /api/auth/login (Session 9). Kept in localStorage, nowhere else. */
+export function getToken(): string | null {
+  try {
+    return localStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null; // storage blocked (private mode)
+  }
+}
+
+export function setToken(token: string | null): void {
+  try {
+    if (token) localStorage.setItem(TOKEN_KEY, token);
+    else localStorage.removeItem(TOKEN_KEY);
+  } catch {
+    // storage blocked: the user signs in again next time
+  }
+}
+
+/** Headers for the streaming requests, with the bearer token when signed in (apiFetch adds it the same way). */
+function headers(extra: Record<string, string> = {}): Record<string, string> {
+  const token = getToken();
+  return token ? { Authorization: `Bearer ${token}`, ...extra } : extra;
+}
+
+async function checked(response: Response): Promise<Response> {
+  if (response.ok) return response;
+  if (response.status === 401 && getToken()) {
+    setToken(null);
+    window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
+  }
+  throw await toApiError(response);
+}
 
 /**
- * The development identity (Sessions 7 and 8): localStorage "kh.devUser", else VITE_DEV_USER, else the employee.
- * Session 9 replaces it with a login token.
+ * fetch() for the JSON API: adds the bearer token, throws ApiError(status, code, message) for non-2xx
+ * responses, and returns undefined for 204 No Content.
  */
-export function getDevUser(): string {
-  try {
-    const stored = localStorage.getItem("kh.devUser");
-    if (stored) return stored;
-  } catch {
-    // storage blocked (private mode): use the fallback below
-  }
-  return import.meta.env.VITE_DEV_USER || DEFAULT_DEV_USER;
-}
-
-/** The one place that adds the identity header. Every request goes through it. */
-function headers(extra: Record<string, string> = {}): Record<string, string> {
-  return { "X-Dev-User": getDevUser(), ...extra };
-}
-
-async function getJson<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const response = await fetch(`${API_BASE_URL}${path}`, init);
-  if (!response.ok) throw new ApiError(response.status, await readErrorMessage(response));
+export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const merged = new Headers(init.headers);
+  const token = getToken();
+  if (token) merged.set("Authorization", `Bearer ${token}`);
+  const response = await checked(await fetch(`${API_BASE_URL}${path}`, { ...init, headers: merged }));
+  if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
 }
 
+/** Log in with the OAuth2 password form (username = email). Stores and returns the token. */
+export async function login(email: string, password: string): Promise<string> {
+  const response = await fetch(`${API_BASE_URL}/api/auth/login`, {
+    method: "POST",
+    body: new URLSearchParams({ username: email, password }),
+  });
+  if (!response.ok) throw await toApiError(response);
+  const { access_token } = (await response.json()) as { access_token: string };
+  setToken(access_token);
+  return access_token;
+}
+
+export function getMe(): Promise<User> {
+  return apiFetch<User>("/api/auth/me");
+}
+
+/** The knowledge bases the signed-in user may read. */
+export function listKbs(): Promise<KnowledgeBase[]> {
+  return apiFetch<KnowledgeBase[]>("/api/kbs");
+}
+
 export function listConversations(): Promise<Conversation[]> {
-  return getJson<Conversation[]>("/api/conversations", { headers: headers() });
+  return apiFetch<Conversation[]>("/api/conversations");
 }
 
 export function createConversation(kbId: string): Promise<Conversation> {
-  return getJson<Conversation>("/api/conversations", {
+  return apiFetch<Conversation>("/api/conversations", {
     method: "POST",
-    headers: headers({ "Content-Type": "application/json" }),
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ kb_id: kbId }),
   });
 }
 
 export function listMessages(conversationId: string): Promise<StoredMessage[]> {
-  return getJson<StoredMessage[]>(`/api/conversations/${encodeURIComponent(conversationId)}/messages`, {
-    headers: headers(),
-  });
+  return apiFetch<StoredMessage[]>(`/api/conversations/${encodeURIComponent(conversationId)}/messages`);
 }
 
 /** Stream an answer. With `kbId` the backend answers from that knowledge base and sends a citations event. */
@@ -136,9 +189,8 @@ async function* streamEvents(path: string, body: unknown, signal: AbortSignal): 
     body: JSON.stringify(body),
     signal,
   });
-  if (!response.ok || response.body === null) {
-    throw new ApiError(response.status, await readErrorMessage(response));
-  }
+  await checked(response);
+  if (response.body === null) throw new ApiError(response.status, "empty_body", "The server sent no stream.");
 
   const reader = response.body.getReader();
   const decoder = new TextDecoder();

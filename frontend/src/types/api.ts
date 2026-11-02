@@ -96,3 +96,21 @@ export interface StoredMessage {
   tool_calls?: ToolCallInfo[] | null;
   created_at: string;
 }
+
+/** Roles from the backend (users.role). */
+export type UserRole = "admin" | "editor" | "employee";
+
+/** The signed-in user (GET /api/auth/me). Role and department come from the database on every request. */
+export interface User {
+  id: string;
+  email: string;
+  role: UserRole;
+  department: string | null;
+}
+
+/** A knowledge base the user may read (GET /api/kbs). */
+export interface KnowledgeBase {
+  id: string;
+  name: string;
+  description: string | null;
+}
