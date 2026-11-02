@@ -27,19 +27,13 @@ class BuiltContext:
     skipped_budget: int
 
 
-def pages_label(page_start: int, page_end: int | None) -> str:
-    if page_end is None or page_end == page_start:
-        return f"page {page_start}"
-    return f"pages {page_start}-{page_end}"
-
-
-def source_header(n: int, hit: SearchHit) -> str:
-    parts = [f"[{n}] {hit.filename}"]
-    if hit.page_start is not None:          # DOCX, TXT and CSV have no pages (Lab 3)
-        parts.append(pages_label(hit.page_start, hit.page_end))
-    if hit.section:
-        parts.append(f'section "{hit.section}"')
-    return ", ".join(parts)
+def page_range(hit: SearchHit) -> str:
+    """ "12", "3-4", or "" for DOCX, TXT and CSV, which have no pages (Lab 3)."""
+    if hit.page_start is None:
+        return ""
+    if hit.page_end is None or hit.page_end == hit.page_start:
+        return str(hit.page_start)
+    return f"{hit.page_start}-{hit.page_end}"
 
 
 def _normalise(text: str) -> str:
@@ -61,10 +55,8 @@ def build_context(hits: list[SearchHit], budget_tokens: int) -> BuiltContext:
             skipped_duplicates += 1
             continue
         n = len(sources) + 1  # accepted sources only, so numbers have no gaps
-        # TODO(lab-10) P1: replace the numbered header with wrap_untrusted(n, hit.filename, pages, hit.section,
-        # hit.content.strip()), where pages is "12" or "3-4" ("" when the chunk has no page). The blocks stay
-        # inside the one <sources> block that rag.build_messages() adds.
-        block = f"{source_header(n, hit)}\n{hit.content.strip()}"
+        # Session 10 (P1): each source is wrapped as untrusted data, inside the one <sources> block of the prompt
+        block = wrap_untrusted(n, hit.filename, page_range(hit), hit.section, hit.content.strip())
         if count_tokens(SEPARATOR.join([*blocks, block])) > budget_tokens:
             skipped_budget += 1
             continue  # a smaller, lower-ranked chunk may still fit

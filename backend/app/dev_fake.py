@@ -51,10 +51,11 @@ class CannedLLM:
             previous = [line.removeprefix("User: ") for line in history.splitlines() if line.startswith("User: ")]
             return f"{previous[-1]} {question}" if previous else question
         sources = messages[-1]["content"].partition("<sources>\n")[2].partition("\n</sources>")[0]
-        lines = sources.split("\n---\n")[0].strip().splitlines()  # source [1]: header line, then the chunk text
-        if len(lines) < 2:
+        # source [1]: the <source n="1" ...> line, the chunk text, then </source> (Session 10)
+        lines = sources.split("\n---\n")[0].strip().splitlines()[1:-1]
+        if not lines:
             return CANNED_REPLY
-        return f"Offline practice answer from source [1]: {' '.join(lines[1:])[:160].strip().rstrip('.')} [1]."
+        return f"Offline practice answer from source [1]: {' '.join(lines)[:160].strip().rstrip('.')} [1]."
 
     def _tool_calls(self, messages: list[dict[str, Any]], offered: set[str]) -> list[ToolCall] | str:
         """Tool calls for the question, or a refusal text when it needs an order tool this role is not offered."""

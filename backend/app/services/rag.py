@@ -6,9 +6,10 @@ loop (tools.dispatcher.run()); everything before it (retrieval, gate, sources) s
 """
 from __future__ import annotations
 
+import re
 import time
 from collections.abc import Iterator
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 from uuid import UUID
@@ -49,7 +50,8 @@ class Final:
     answer: str
     citations: list[Citation]
     abstained: bool
-    reason: str  # "answered", "low_score", "no_context", "model_not_found" or "no_valid_citation"
+    reason: str  # "answered", "low_score", "no_context", "model_not_found", "no_valid_citation" or
+    #              "unverified_citations" (Session 10)
     #              tool turns (Session 8) also: "tool_answer" or "no_sources"
     invalid_citations: list[int]
     guard_flags: list[str] = field(default_factory=list)  # Session 10: what filter_output() removed
@@ -145,6 +147,39 @@ def finalize_tool_turn(raw_answer: str, context: BuiltContext | None, used_tools
     return Final(ABSTENTION, [], True, "no_valid_citation", check.invalid)
 
 
+def chunk_texts(context: BuiltContext | None) -> list[str]:
+    """The full text of every source sent to the model: what filter_output() compares links and emails with."""
+    return [s.hit.content for s in context.sources] if context is not None else []
+
+
+def with_verified(final: Final, context: BuiltContext | None) -> Final:
+    """P5: set Citation.verified from verify_citations(). The answer text is not changed (streaming)."""
+    if not final.citations or context is None:
+        return final
+    checks = verify_citations(final.answer, {s.n: s.hit.content for s in context.sources})
+    cited = [c.model_copy(update={"verified": checks[c.n].supported if c.n in checks else False})
+             for c in final.citations]
+    return replace(final, citations=cited)
+
+
+def drop_unverified(final: Final) -> Final:
+    """P5 for non-streamed answers: remove unverified markers and citations; abstain when none is left."""
+    bad = {c.n for c in final.citations if c.verified is False}
+    if not bad:
+        return final
+    kept = [c for c in final.citations if c.verified is not False]
+    if not kept:
+        return Final(ABSTENTION, [], True, "unverified_citations", final.invalid_citations)
+    text = re.sub(r"\s*\[(\d+)\]", lambda m: "" if int(m.group(1)) in bad else m.group(0), final.answer)
+    return replace(final, answer=text.strip(), citations=kept)
+
+
+def filtered(final: Final, context: BuiltContext | None) -> Final:
+    """P2: the output filter on the final text, with its flags."""
+    result = filter_output(final.answer, chunk_texts(context))
+    return replace(final, answer=result.text, guard_flags=sorted(result.flags))
+
+
 def answer(
     db: Session,
     llm: LLMService,
@@ -160,11 +195,8 @@ def answer(
         return RagOutcome(prepared, abstain(prepared.abstain_reason or "no_context"), None)
     result = llm.chat(prepared.messages, temperature=0.0)
     final = finalize(result.reply, prepared.context)
-    # TODO(lab-10) P2: result = filter_output(final.answer, [s.hit.content for s in prepared.context.sources]);
-    # return the filtered text and guard_flags=sorted(result.flags) (dataclasses.replace(final, ...)).
-    # TODO(lab-10) P5 (homework): verify_citations(final.answer, {n: chunk text}) before the filter: remove the
-    # markers of unsupported citations, set Citation.verified, and abstain with reason "unverified_citations"
-    # when no verified citation remains.
+    # P5 first (on the model's own words), then P2 on what is left
+    final = filtered(drop_unverified(with_verified(final, prepared.context)), prepared.context)
     return RagOutcome(prepared, final, result)
 
 
@@ -213,16 +245,18 @@ def stream_answer(
 
     parts: list[str] = []
     usage: Usage | None = None
-    # TODO(lab-10) P2: buf = SentenceBuffer([s.hit.content for s in prepared.context.sources]); yield
-    # buf.push(text) instead of the raw token when it is not empty, and buf.flush() after the loop.
-    # TODO(lab-10) P5 (homework): add "verified" to each citation dict.
+    buf = SentenceBuffer(chunk_texts(prepared.context))  # P2: nothing unfiltered leaves the server
     for chunk in llm_service.get_llm().stream_chat(prepared.messages, temperature=0.0):
         if chunk.text:
             parts.append(chunk.text)
-            yield "token", chunk.text
+            if safe := buf.push(chunk.text):
+                yield "token", safe
         if chunk.usage is not None:
             usage = chunk.usage
-    final = finalize("".join(parts), prepared.context)
+    if rest := buf.flush():
+        yield "token", rest
+    final = filtered(with_verified(finalize("".join(parts), prepared.context), prepared.context),
+                     prepared.context)
     yield "answer", final.answer
     yield "citations", [c.model_dump(mode="json") for c in final.citations]
     yield "usage", _usage(usage, start)
@@ -253,8 +287,7 @@ def _answer_with_tools(
             yield "tool_call", {key: value for key, value in event.items() if key != "type"}
         else:
             text = event["text"]
-    final = finalize_tool_turn(text, context, used_tools)
-    # TODO(lab-10) P2: filter final.answer with filter_output() before it is sent (one token, not streamed).
+    final = filtered(with_verified(finalize_tool_turn(text, context, used_tools), context), context)
     total = Usage(
         sum(u.prompt_tokens for u in usages),
         sum(u.completion_tokens for u in usages),

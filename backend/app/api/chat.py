@@ -24,6 +24,7 @@ from app.services.llm import (
 )
 from app.services.security import rbac
 from app.services.security.auth import NOT_AUTHENTICATED, get_optional_user
+from app.services.security.guards import SentenceBuffer
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["chat"])
@@ -87,7 +88,6 @@ def chat_stream(
     llm: LLMService = Depends(get_llm),
     db: Session = Depends(get_db),
     allowed_kb_ids: list[UUID] | None = Depends(rag_access),
-    # TODO(lab-10) P3: _: None = Depends(chat_rate_limit), after rag_access (a 401 must win over a 429)
 ) -> Iterator[ServerSentEvent]:
     if req.kb_id is not None and allowed_kb_ids is not None:
         yield from rag_stream(db, llm, req.messages[-1].content, req.kb_id, allowed_kb_ids)
@@ -145,13 +145,14 @@ def rag_stream(
     parts: list[str] = []
     usage: Usage | None = None
     finish_reason: str | None = None
-    # TODO(lab-10) P2: send each token through guards.SentenceBuffer (sources = the chunk texts) and send
-    # buf.flush() before the citations event. P5 (homework): add "verified" to each citation.
+    # A sent token cannot be recalled: tokens are held until a sentence ends and leave filtered (P2).
+    buf = SentenceBuffer([s.hit.content for s in prepared.context.sources])
     try:
         for chunk in llm.stream_chat(prepared.messages, temperature=0.0):
             if chunk.text:
                 parts.append(chunk.text)
-                yield ServerSentEvent(event="token", data={"text": chunk.text})
+                if safe := buf.push(chunk.text):
+                    yield ServerSentEvent(event="token", data={"text": safe})
             if chunk.usage is not None:
                 usage = chunk.usage
             if chunk.finish_reason is not None:
@@ -161,11 +162,15 @@ def rag_stream(
         yield ServerSentEvent(event="error", data={"code": exc.code, "message": exc.safe_message})
         return
 
+    if rest := buf.flush():
+        yield ServerSentEvent(event="token", data={"text": rest})
     final = rag.finalize("".join(parts), prepared.context)
+    # The text was already sent, so an unverified citation is only labelled (P5); done carries the filtered text.
+    final = rag.filtered(rag.with_verified(final, prepared.context), prepared.context)
     logger.info(
         "rag_stream",
         extra={"kb_id": str(kb_id), "reason": final.reason, "citations": len(final.citations),
-               "invalid_citations": len(final.invalid_citations)},
+               "invalid_citations": len(final.invalid_citations), "guard_flags": sorted(buf.flags)},
     )
     yield ServerSentEvent(event="citations", data={"citations": [c.model_dump(mode="json") for c in final.citations]})
     yield ServerSentEvent(

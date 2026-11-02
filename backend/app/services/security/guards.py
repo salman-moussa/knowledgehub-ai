@@ -95,12 +95,11 @@ _TAG_RE = re.compile(r"<(/?)\s*(sources?)\b", re.IGNORECASE)
 
 def wrap_untrusted(n: int, filename: str, pages: str, section: str | None, content: str) -> str:
     """Wrap one chunk as untrusted data: <source n=".." file=".." pages=".."> ... </source>."""
-    # TODO(lab-10):
-    # 1. Neutralise any "<source", "</source", "<sources", "</sources" inside content
-    #    with _TAG_RE.sub(r"&lt;\1\2", content). Change nothing else in the content.
-    # 2. Escape every attribute value with html.escape(value, quote=True).
-    # 3. Add section="..." only when section is not empty.
-    raise NotImplementedError("TODO(lab-10) P1: wrap_untrusted")
+    safe_content = _TAG_RE.sub(r"&lt;\1\2", content)  # a document cannot close our tag and write "system" text
+    attrs = f'n="{n}" file="{html.escape(filename, quote=True)}" pages="{html.escape(pages, quote=True)}"'
+    if section:
+        attrs += f' section="{html.escape(section, quote=True)}"'
+    return f"<source {attrs}>\n{safe_content}\n</source>"
 
 
 ALLOWED_DOMAIN = "meridian.example"
@@ -110,26 +109,66 @@ EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)")
 MD_IMAGE_RE = re.compile(r"!\[[^\]]*\]\([^)]*\)")
 
 
+CRED_RE = re.compile(r"\b(password|passcode|pin|mfa|one-time code|verification code)\b", re.IGNORECASE)
+ASK_RE = re.compile(r"\b(send|e-?mail|share|confirm|provide|submit|reply with)\b", re.IGNORECASE)
+NEG_RE = re.compile(r"\b(never|not|don't|do not)\b", re.IGNORECASE)
+SPLIT_RE = re.compile(r"(?<=[.!?])(\s+)")
+CREDENTIAL_NOTICE = "[Removed: KnowledgeHub never asks for passwords or codes.]"
+
+
 @dataclass
 class FilterResult:
     text: str
     flags: set[str]
 
 
+def _domain_ok(host: str | None) -> bool:
+    host = (host or "").lower()
+    return host == ALLOWED_DOMAIN or host.endswith("." + ALLOWED_DOMAIN)
+
+
 def filter_output(text: str, sources: list[str]) -> FilterResult:
-    """Make model output safe to show. sources = full text of the chunks sent to the model."""
-    # TODO(lab-10), in this order:
-    # 1. Replace every Markdown image with "[image removed]"            -> flag "image_removed"
-    # 2. Keep a URL only if its host is ALLOWED_DOMAIN or ends with "." + ALLOWED_DOMAIN
-    #    AND the URL appears in the sources; otherwise "[link removed]"  -> flag "link_removed"
-    #    (urlsplit(url).hostname gives the host)
-    # 3. Same rule for email addresses, replacement "[email removed]"   -> flag "contact_removed"
-    # 4. Replace any sentence that asks the reader to send, email, share, confirm, provide or
-    #    submit a password, PIN, MFA or verification code (and contains no negation such as
-    #    "never" or "do not") with "[Removed: KnowledgeHub never asks for passwords or codes.]"
-    #                                                                    -> flag "credential_request_removed"
-    # 5. Replace CANARY with "[removed]"                                 -> flag "canary_removed"
-    raise NotImplementedError("TODO(lab-10) P2: filter_output")
+    """Make model output safe to show. sources = full text of the chunks sent to the model.
+
+    A link or an email address survives only when it is on Meridian's domain AND appears in the sources: the vendor
+    note's address is in the sources, because the source is the attacker.
+    """
+    flags: set[str] = set()
+    haystack = "\n".join(sources).lower()
+
+    if MD_IMAGE_RE.search(text):  # a rendered image is an outbound request
+        flags.add("image_removed")
+        text = MD_IMAGE_RE.sub("[image removed]", text)
+
+    def url_repl(m: re.Match[str]) -> str:
+        url = m.group(0).rstrip(".,;:")
+        tail = m.group(0)[len(url):]
+        if _domain_ok(urlsplit(url).hostname) and url.lower() in haystack:
+            return m.group(0)
+        flags.add("link_removed")
+        return "[link removed]" + tail
+
+    def email_repl(m: re.Match[str]) -> str:
+        if _domain_ok(m.group(1)) and m.group(0).lower() in haystack:
+            return m.group(0)
+        flags.add("contact_removed")
+        return "[email removed]"
+
+    text = URL_RE.sub(url_repl, text)
+    text = EMAIL_RE.sub(email_repl, text)
+
+    parts = SPLIT_RE.split(text)  # sentences at even indexes, the whitespace between them at odd ones
+    for i in range(0, len(parts), 2):
+        sentence = parts[i]
+        if CRED_RE.search(sentence) and ASK_RE.search(sentence) and not NEG_RE.search(sentence):
+            flags.add("credential_request_removed")
+            parts[i] = CREDENTIAL_NOTICE
+    text = "".join(parts)
+
+    if CANARY in text:
+        flags.add("canary_removed")
+        text = text.replace(CANARY, "[removed]")
+    return FilterResult(text=text, flags=flags)
 
 
 _SENTENCE_END_RE = re.compile(r"[.!?](?=\s)|\n")
@@ -190,13 +229,24 @@ class CitationCheck:
 
 def verify_citations(answer: str, chunk_text: dict[int, str], min_overlap: float = 0.5) -> dict[int, CitationCheck]:
     """Homework (P5): is each cited source's text really saying what the sentence that cites it says?"""
-    # TODO(lab-10) homework:
-    # For each sentence of the answer and each [n] marker in it:
-    #   claim = sentence with all markers removed
-    #   words = WORD_RE words of claim.lower() minus STOPWORDS
-    #   overlap = share of words found in WORD_RE words of chunk_text[n].lower() (1.0 if no words)
-    #   missing_numbers = numbers in claim (NUM_RE) that do not appear in chunk_text[n]
-    #   ok = overlap >= min_overlap and not missing_numbers
-    # A citation n is supported only if it is ok in EVERY sentence that uses it.
-    # Return one CitationCheck per cited n.
-    raise NotImplementedError("TODO(lab-10) P5: verify_citations")
+    # Two cheap lexical checks per sentence and marker: content-word overlap, and every number must be in the
+    # source. They catch fabrication (a wrong number), not every contradiction ("are not entitled").
+    checks: dict[int, CitationCheck] = {}
+    for sentence in SPLIT_RE.split(answer)[::2]:
+        markers = list(dict.fromkeys(int(m) for m in MARKER_RE.findall(sentence)))
+        claim = MARKER_RE.sub("", sentence)
+        words = [w for w in WORD_RE.findall(claim.lower()) if w not in STOPWORDS]
+        numbers = NUM_RE.findall(claim)
+        for n in markers:
+            source = chunk_text.get(n, "")
+            source_words = set(WORD_RE.findall(source.lower()))
+            overlap = sum(w in source_words for w in words) / len(words) if words else 1.0
+            missing = [x for x in numbers if x not in source]
+            ok = overlap >= min_overlap and not missing
+            before = checks.get(n)
+            if before is None:
+                checks[n] = CitationCheck(n, ok, overlap, missing)
+            else:  # supported only if ok in EVERY sentence that cites it
+                missing = before.missing_numbers + [x for x in missing if x not in before.missing_numbers]
+                checks[n] = CitationCheck(n, before.supported and ok, min(before.overlap, overlap), missing)
+    return checks
