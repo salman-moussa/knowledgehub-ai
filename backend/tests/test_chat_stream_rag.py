@@ -42,8 +42,11 @@ def test_rag_stream_emits_citations_then_done(client, fake_llm, prepared) -> Non
     events = parse_sse(client.post("/api/chat/stream", json=REQUEST).text)
 
     names = [name for name, _ in events]
-    assert names == ["token", "token", "token", "citations", "done"]
-    [citation] = events[3][1]["citations"]
+    # Tokens, then one citations and one done event. Since Session 10 (P2) the tokens are grouped by sentence.
+    assert names[-2:] == ["citations", "done"] and set(names[:-2]) == {"token"}
+    assert "".join(data["text"] for name, data in events if name == "token") == (
+        "TL-55 torque wrenches have a 24-month warranty [1].")
+    [citation] = events[-2][1]["citations"]
     assert citation["n"] == 1
     assert citation["filename"] == "warranty_and_returns_policy.pdf"
     assert citation["page_start"] == 2

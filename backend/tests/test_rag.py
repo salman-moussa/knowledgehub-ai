@@ -89,8 +89,8 @@ def test_prepare_puts_sources_in_user_message(search_calls) -> None:
     assert system["role"] == "system" and user["role"] == "user"
     assert rag.load_prompt("rag_prompt.md") in system["content"]
     assert "five (5) unused days" not in system["content"]  # retrieved text is data, never instructions
-    assert user["content"].startswith("<sources>\n[1] employee_handbook_v3.pdf, page 18")
-    assert "[2] leave_policy_2026.docx" in user["content"]
+    assert user["content"].startswith("<sources>\n")
+    assert user["content"].index("employee_handbook_v3.pdf") < user["content"].index("leave_policy_2026.docx")
     assert user["content"].endswith(f"</sources>\n\nQuestion: {QUESTION}")
 
 

@@ -31,7 +31,9 @@ def test_21st_request_429(client, db, make_user) -> None:
     assert codes[:20] == [200] * 20
     assert codes[20] == 429
     response = client.post("/api/chat/stream", json=PING, headers=headers)
-    assert response.json() == {"detail": {"code": "rate_limited", "message": "Too many requests. Try again in a minute."}}
+    assert response.json() == {
+        "detail": {"code": "rate_limited", "message": "Too many requests. Try again in a minute."}
+    }
     assert response.headers["retry-after"] == "60"
 
 
