@@ -117,7 +117,7 @@ export function ChatPage() {
                   value={selectedKb}
                   onChange={(event) => setKbId(event.target.value)}
                   disabled={isStreaming || active !== undefined}
-                  className="min-w-0 rounded-md border border-slate-300 bg-white px-2 py-1 text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-300"
+                  className="min-w-0 rounded-md border border-slate-300 bg-white px-2 py-1 text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 disabled:bg-slate-100 disabled:text-slate-500"
                 >
                   <option value="">No documents (plain chat, not saved)</option>
                   {KNOWLEDGE_BASES.map((kb) => (
