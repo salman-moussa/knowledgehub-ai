@@ -21,7 +21,8 @@ def user_or_ip(request: Request) -> str:
     raise NotImplementedError("TODO(lab-10) P3: user_or_ip")
 
 
-limiter = Limiter(key_func=user_or_ip)
+# key_style="endpoint": the bucket is the dependency, so both chat endpoints (and every conversation id) share it
+limiter = Limiter(key_func=user_or_ip, key_style="endpoint")
 
 
 @limiter.limit(settings.rate_limit_chat)
