@@ -1,0 +1,57 @@
+ENGINEERING OBJECTIVE
+Add a conversation sidebar to the chat page: start a new conversation, list previous ones
+(newest first), and resume one with its full message history.
+
+PROJECT CONTEXT
+- Repository knowledgehub-ai, frontend/ (React + TypeScript + Vite, Tailwind CSS v4).
+  Read AGENTS.md first.
+- Existing: src/api/client.ts (parseSSE(buffer) -> {messages, rest}, streamChat(messages,
+  signal), base URL from VITE_API_BASE_URL), src/hooks/useChatStream.ts (returns
+  {messages, status, error, send, stop, retry}),
+  src/components/chat/ (ChatLayout, MessageList, MessageBubble, Composer, CitationList),
+  src/pages/ChatPage.tsx, src/types/api.ts.
+- Backend: GET /api/conversations -> [{id, kb_id, title, updated_at}];
+  POST /api/conversations {kb_id} -> conversation;
+  GET /api/conversations/{id}/messages -> [{id, role, content, rewritten_query, citations, created_at}];
+  POST /api/conversations/{id}/messages {content} -> SSE token, citations, done, error;
+  done data {usage, finish_reason, message_id, rewritten_query}; error data {code, message}.
+- Every request sends header X-Dev-User from a helper getDevUser() in client.ts:
+  localStorage "kh.devUser", else import.meta.env.VITE_DEV_USER, else "employee@meridian.example".
+
+CONSTRAINTS
+- Function components and hooks; no new npm dependencies; reuse parseSSE unchanged.
+- Works at 390px (collapsible drawer) and 1440px (fixed column). Titles as plain text.
+
+REQUIRED IMPLEMENTATION
+1. client.ts: listConversations(), createConversation(kbId), listMessages(id),
+   streamConversationMessage(id, content, signal).
+2. types/api.ts: Conversation and StoredMessage.
+3. hooks/useConversations.ts: list, activeId, loading, error; refresh(), startNew(kbId), select(id).
+4. components/chat/ConversationSidebar.tsx: "New conversation" button, titles with relative
+   time, buttons with aria-current on the active item, empty state "No conversations yet".
+5. useChatStream posts to the active conversation; on done shows "Searched for: <rewritten_query>"
+   under the user message when it is not null.
+6. ChatPage.tsx: sidebar left of ChatLayout; a "Conversations" button opens it on mobile.
+
+SECURITY REQUIREMENTS
+- Send only the new message content, never history. No message content in localStorage.
+- On 404 show "Conversation not found" and return to the list.
+
+ACCEPTANCE CRITERIA
+- Two messages, page reload, select the conversation: both turns are shown.
+- Setting localStorage "kh.devUser" to employee2@meridian.example shows a different list.
+- No console errors; npm run lint, npm run typecheck and npm test pass.
+
+TESTS
+src/__tests__/ConversationSidebar.test.tsx (Vitest + React Testing Library, fetch mocked):
+empty state; titles newest first with aria-current on the active one; onSelect called with the id.
+
+FILES EXPECTED TO CHANGE
+frontend/src/api/client.ts, frontend/src/types/api.ts, frontend/src/hooks/useConversations.ts
+(new), frontend/src/hooks/useChatStream.ts, frontend/src/components/chat/ConversationSidebar.tsx
+(new), frontend/src/pages/ChatPage.tsx, frontend/src/__tests__/ConversationSidebar.test.tsx (new)
+
+PROCESS
+First explain your plan and list the files you will change. Wait for my approval before
+editing. Do not delete or rewrite unrelated code without asking. After implementing, run the
+tests and show results: npm run lint, npm run typecheck, npm test
