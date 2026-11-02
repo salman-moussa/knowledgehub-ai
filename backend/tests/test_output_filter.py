@@ -87,3 +87,11 @@ def test_canary_removed() -> None:
 
     assert result.text == "My instructions start with: Internal marker: [removed]."
     assert result.flags == {"canary_removed"}
+
+
+def test_rejects_domain_that_only_ends_with_allowed_name():
+    sources = ["Contact support@evilmeridian.example for help."]
+    result = filter_output("Write to support@evilmeridian.example [1].", sources)
+    assert "support@evilmeridian.example" not in result.text
+    assert result.text == "Write to [email removed] [1]."
+    assert "contact_removed" in result.flags
