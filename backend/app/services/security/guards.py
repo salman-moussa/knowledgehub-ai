@@ -36,30 +36,47 @@ class CheckedUpload:
 
 
 def sanitize_filename(raw: str) -> str:
-    # TODO(lab-09):
-    # 1. Keep only the last path part (split on both "/" and "\\").
-    # 2. unicodedata.normalize("NFKC", name)
-    # 3. Replace every character outside A-Z a-z 0-9 . _ - and space with "_"; collapse "__".
-    # 4. Strip spaces and dots from both ends (no hidden files like ".env").
-    # 5. Require a "name.ext" form; cap the stem at 100 characters; lower-case the extension.
-    # Raise UploadRejected(400, "bad_filename", ...) if nothing usable is left.
-    raise NotImplementedError
+    """A display name that cannot choose a path: last path part, NFKC, safe characters, "stem.ext"."""
+    name = raw.replace("\\", "/").split("/")[-1]
+    name = unicodedata.normalize("NFKC", name)
+    name = re.sub(r"[^A-Za-z0-9._ -]", "_", name)
+    name = re.sub(r"_+", "_", name).strip(" .")
+    stem, dot, ext = name.rpartition(".")
+    if not dot or not stem.strip(" .") or not ext:
+        raise UploadRejected(400, "bad_filename", "Use a file name such as report.pdf.")
+    return f"{stem[:100]}.{ext.lower()}"
 
 
 def detect_type(data: bytes) -> str | None:
-    # TODO(lab-09): return ".pdf" if data starts with b"%PDF-";
-    # ".docx" if it is a ZIP (b"PK\x03\x04") whose namelist contains "word/document.xml"
-    # (use zipfile.ZipFile(io.BytesIO(data)); BadZipFile -> None);
-    # None if it contains a NUL byte; "text" if it decodes as "utf-8-sig"; otherwise None.
-    raise NotImplementedError
+    """The type the bytes prove: ".pdf", ".docx", "text" (UTF-8 without NUL bytes) or None."""
+    if data.startswith(b"%PDF-"):
+        return ".pdf"
+    if data.startswith(b"PK\x03\x04"):
+        try:
+            with zipfile.ZipFile(io.BytesIO(data)) as archive:
+                return ".docx" if "word/document.xml" in archive.namelist() else None
+        except zipfile.BadZipFile:
+            return None
+    if b"\x00" in data:
+        return None
+    try:
+        data.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return None
+    return "text"
 
 
 def validate_upload(filename: str, data: bytes, max_mb: int) -> CheckedUpload:
-    # TODO(lab-09), in this order:
-    # 1. len(data) > max_mb * 1024 * 1024 -> UploadRejected(413, "too_large", ...)
-    # 2. empty data -> UploadRejected(400, "empty_file", ...)
-    # 3. safe = sanitize_filename(filename); extension not in ALLOWED_TYPES -> 415 "unsupported_type"
-    # 4. detected = detect_type(data); must equal the extension, or be "text" for .txt/.csv;
-    #    otherwise UploadRejected(415, "type_mismatch", "The file content does not match its extension.")
-    # 5. return CheckedUpload(filename=safe, mime_type=ALLOWED_TYPES[ext], extension=ext)
-    raise NotImplementedError
+    """Size first (cheapest), then the name, then the bytes. Raises UploadRejected."""
+    if len(data) > max_mb * 1024 * 1024:
+        raise UploadRejected(413, "too_large", f"Files must be at most {max_mb} MB.")
+    if not data:
+        raise UploadRejected(400, "empty_file", "The file is empty.")
+    safe = sanitize_filename(filename)
+    ext = "." + safe.rsplit(".", 1)[1]
+    if ext not in ALLOWED_TYPES:
+        raise UploadRejected(415, "unsupported_type", "Allowed types: PDF, DOCX, TXT, CSV.")
+    detected = detect_type(data)
+    if not (detected == ext or (detected == "text" and ext in {".txt", ".csv"})):
+        raise UploadRejected(415, "type_mismatch", "The file content does not match its extension.")
+    return CheckedUpload(filename=safe, mime_type=ALLOWED_TYPES[ext], extension=ext)
