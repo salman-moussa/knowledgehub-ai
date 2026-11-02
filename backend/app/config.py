@@ -21,6 +21,11 @@ class Settings(BaseSettings):
     embedding_dim: int = 768
     cors_origins: str = "http://localhost:5173"
     database_url: str = "postgresql+psycopg://kh:kh@localhost:5432/knowledgehub"
+    # Live data tools (Session 8): the read-only role and the Meridian Shipping API (test values from .env.example)
+    readonly_database_url: str = "postgresql+psycopg://kh_readonly:kh_readonly@localhost:5432/knowledgehub"
+    shipping_api_url: str = "http://localhost:8090"
+    shipping_api_key: str = "test-shipping-key"
+    shipping_chaos: bool = False  # development only: adds chaos=1 to every shipping call
     max_upload_mb: int = 20
     log_level: str = "INFO"
     # RAG (Session 5)
