@@ -10,54 +10,126 @@ Lifecycle (Lab 09 step 5, Prompt F.1):
 main.py includes `router` always and `dev_router` (POST /api/ingest) only when APP_ENV=development.
 """
 
+import hashlib
+import logging
 from uuid import UUID
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, UploadFile
-from sqlalchemy import select
+from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, Response, UploadFile
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
-from app.config import REPO_ROOT
+from app.config import REPO_ROOT, get_settings
 from app.db import get_db
-from app.models import KnowledgeBase, User
-from app.schemas import IngestRequest, IngestResponse
+from app.models import Chunk, Document, KnowledgeBase, User
+from app.schemas import DocumentOut, IngestRequest, IngestResponse
+from app.services.ingestion import jobs
 from app.services.ingestion.pipeline import ingest_file
-from app.services.security.auth import get_current_user
+from app.services.security import guards, rbac
 
+logger = logging.getLogger(__name__)
 router = APIRouter(tags=["documents"])
 dev_router = APIRouter(tags=["documents"])
 
 CORPUS_ROOT = REPO_ROOT / "data" / "corpus"
-NOT_IMPLEMENTED = {"code": "not_implemented", "message": "Lab 09 step 5"}
+NOT_FOUND = {"code": "document_not_found", "message": "Document not found."}
+BUSY = {"code": "document_busy", "message": "The document is being processed. Try again in a few seconds."}
+editor_or_admin = rbac.require_role("editor", "admin")
 
 
-@router.post("/kbs/{kb_id}/documents", status_code=202)
+def readable_document(document_id: UUID, db: Session, user: User) -> Document:
+    """404 for a missing or deleted document and for one in a KB the user cannot read (never confirm it exists)."""
+    doc = db.get(Document, document_id)
+    if doc is None or doc.status == "deleted" or doc.kb_id not in rbac.allowed_kb_ids(user, db):
+        raise HTTPException(404, detail=NOT_FOUND)
+    return doc
+
+
+@router.post("/kbs/{kb_id}/documents", status_code=202, response_model=DocumentOut)
 def upload_document(
     kb_id: UUID,
     background_tasks: BackgroundTasks,
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
-    user: User = Depends(get_current_user),
-) -> None:
-    # TODO(lab-09): Prompt F.1 item 1 (require_role("editor", "admin"), KB access, validate_upload, duplicate 409,
-    # insert pending row, write the file by document id, commit, then queue ingest_document_job; 202 DocumentOut)
-    raise HTTPException(501, detail=NOT_IMPLEMENTED)
+    user: User = Depends(editor_or_admin),
+) -> Document:
+    settings = get_settings()
+    if db.get(KnowledgeBase, kb_id) is None:
+        raise HTTPException(404, detail={"code": "kb_not_found", "message": "knowledge base not found"})
+    rbac.require_kb_access(kb_id, rbac.allowed_kb_ids(user, db))
+
+    data = file.file.read(settings.max_upload_mb * 1024 * 1024 + 1)  # one byte more than allowed is enough to know
+    try:
+        checked = guards.validate_upload(file.filename or "", data, settings.max_upload_mb)
+    except guards.UploadRejected as exc:
+        raise HTTPException(exc.status, detail={"code": exc.code, "message": exc.message}) from None
+
+    sha256 = hashlib.sha256(data).hexdigest()
+    existing = db.scalar(select(Document.id).where(
+        Document.kb_id == kb_id, Document.sha256 == sha256, Document.status != "deleted"))
+    if existing is not None:
+        raise HTTPException(409, detail={"code": "duplicate", "message": "This file is already in the knowledge base.",
+                                         "document_id": str(existing)})
+
+    doc = Document(kb_id=kb_id, filename=checked.filename, mime_type=checked.mime_type, sha256=sha256, version=1,
+                   status="pending", uploaded_by=user.id)
+    db.add(doc)
+    db.flush()  # the id names the stored file
+    path = jobs.stored_path(doc)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
+    try:
+        db.commit()
+    except Exception:
+        path.unlink(missing_ok=True)
+        raise
+    db.refresh(doc)
+    logger.info("document_uploaded", extra={"document_id": str(doc.id), "kb_id": str(kb_id), "user_id": str(user.id),
+                                            "status": doc.status, "bytes": len(data)})
+    background_tasks.add_task(jobs.ingest_document_job, doc.id)  # after the commit: the job must see the row
+    return doc
 
 
 @router.delete("/documents/{document_id}", status_code=204)
-def delete_document(document_id: UUID, db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> None:
-    # TODO(lab-09): Prompt F.1 item 3
-    raise HTTPException(501, detail=NOT_IMPLEMENTED)
+def delete_document(
+    document_id: UUID, db: Session = Depends(get_db), user: User = Depends(editor_or_admin)
+) -> Response:
+    doc = readable_document(document_id, db, user)
+    changed = jobs.rowcount(db.execute(
+        update(Document)
+        .where(Document.id == document_id, Document.status.in_(("pending", "indexed", "failed")))
+        .values(status="deleted")
+    ))
+    if changed == 0:  # processing (or changed by another request): the update touched nothing
+        raise HTTPException(409, detail=BUSY)
+    db.execute(delete(Chunk).where(Chunk.document_id == document_id))  # same transaction as the status change
+    db.commit()
+    jobs.stored_path(doc).unlink(missing_ok=True)  # after the commit: a file delete cannot be rolled back
+    logger.info("document_deleted", extra={"document_id": str(document_id), "kb_id": str(doc.kb_id),
+                                           "user_id": str(user.id), "status": "deleted"})
+    return Response(status_code=204)
 
 
-@router.post("/documents/{document_id}/reindex", status_code=202)
+@router.post("/documents/{document_id}/reindex", status_code=202, response_model=DocumentOut)
 def reindex_document(
     document_id: UUID,
     background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
-    user: User = Depends(get_current_user),
-) -> None:
-    # TODO(lab-09): Prompt F.1 item 4
-    raise HTTPException(501, detail=NOT_IMPLEMENTED)
+    user: User = Depends(editor_or_admin),
+) -> Document:
+    doc = readable_document(document_id, db, user)
+    changed = jobs.rowcount(db.execute(
+        update(Document)
+        .where(Document.id == document_id, Document.status.in_(("indexed", "failed")))
+        .values(status="pending", error=None)
+    ))
+    if changed == 0:  # processing (or changed by another request): the update touched nothing
+        raise HTTPException(409, detail=BUSY)
+    db.commit()
+    db.refresh(doc)
+    logger.info("document_reindex", extra={"document_id": str(document_id), "kb_id": str(doc.kb_id),
+                                           "user_id": str(user.id), "status": "pending"})
+    background_tasks.add_task(jobs.ingest_document_job, doc.id)
+    return doc
 
 
 @dev_router.post("/ingest", response_model=IngestResponse)

@@ -48,5 +48,6 @@ def search(
     query_text = to_query_text(query, match)
     if not allowed_kb_ids or not query_text.strip():
         return []
-    rows = db.execute(KEYWORD_SQL, {"query": query_text, "allowed_kb_ids": list(allowed_kb_ids), "kb_id": kb_id, "top_k": top_k}).mappings()
+    params = {"query": query_text, "allowed_kb_ids": list(allowed_kb_ids), "kb_id": kb_id, "top_k": top_k}
+    rows = db.execute(KEYWORD_SQL, params).mappings()
     return [SearchHit(**row, keyword_rank=rank) for rank, row in enumerate(rows, start=1)]

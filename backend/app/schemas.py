@@ -257,3 +257,20 @@ class KnowledgeBaseOut(BaseModel):
     id: UUID
     name: str
     description: str | None
+
+
+class DocumentOut(BaseModel):
+    """One document of a knowledge base (upload response and GET /api/kbs/{id}/documents)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    kb_id: UUID
+    filename: str
+    mime_type: str
+    version: int
+    status: Literal["pending", "processing", "indexed", "failed", "deleted"]
+    error: str | None
+    page_count: int | None
+    created_at: datetime
+    indexed_at: datetime | None

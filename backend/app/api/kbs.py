@@ -2,13 +2,13 @@
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db import get_db
-from app.models import KnowledgeBase, User
-from app.schemas import KnowledgeBaseOut
+from app.models import Document, KnowledgeBase, User
+from app.schemas import DocumentOut, KnowledgeBaseOut
 from app.services.security import rbac
 from app.services.security.auth import get_current_user
 
@@ -21,9 +21,14 @@ def list_kbs(db: Session = Depends(get_db), user: User = Depends(get_current_use
     return list(db.scalars(select(KnowledgeBase).where(KnowledgeBase.id.in_(allowed)).order_by(KnowledgeBase.name)))
 
 
-@router.get("/{kb_id}/documents")
-def list_documents(kb_id: UUID, db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> None:
-    """Lab 09 step 5 (Prompt F.1): any user with access to the KB; no deleted documents; newest first."""
-    # TODO(lab-09): 403 without KB access (rbac.require_kb_access), then return list[DocumentOut]
-    raise HTTPException(501, detail={"code": "not_implemented", "message": "Lab 09 step 5"})
-
+@router.get("/{kb_id}/documents", response_model=list[DocumentOut])
+def list_documents(
+    kb_id: UUID, db: Session = Depends(get_db), user: User = Depends(get_current_user)
+) -> list[Document]:
+    """Any user who may read the KB (403 otherwise); deleted documents are left out; newest first."""
+    rbac.require_kb_access(kb_id, rbac.allowed_kb_ids(user, db))
+    return list(db.scalars(
+        select(Document)
+        .where(Document.kb_id == kb_id, Document.status != "deleted")
+        .order_by(Document.created_at.desc(), Document.filename)
+    ))
