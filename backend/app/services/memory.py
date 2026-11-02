@@ -38,9 +38,18 @@ def window(
 
     kept: list[ChatMessage] = []
     used = 0
-    # TODO(lab-07): walk reversed(history); skip non user/assistant roles;
-    #               stop when len(kept) >= limit or used + cost > budget
-    # TODO(lab-07): reverse kept, then drop leading assistant messages
+    for message in reversed(history):
+        if message["role"] not in ("user", "assistant"):
+            continue  # tool results are live data: fetch again, never replay
+        cost = estimate_tokens(message["content"])
+        if len(kept) >= limit or used + cost > budget:
+            break
+        kept.append(message)
+        used += cost
+
+    kept.reverse()
+    while kept and kept[0]["role"] != "user":
+        kept.pop(0)  # never start the window with an orphaned assistant reply
     return kept
 
 
@@ -54,14 +63,21 @@ def _format_history(history: list[ChatMessage]) -> str:
 
 def rewrite_query(question: str, history: list[ChatMessage]) -> str:
     """Turn a follow-up into a standalone search query. Falls back to the question."""
-    # TODO(lab-07): if there is no history, return the question without calling the model
+    if not history:
+        return question  # first turn: nothing to resolve, no model call
 
     prompt = REWRITE_PROMPT.replace("{history}", _format_history(history)).replace(
         "{question}", question
     )
-    # TODO(lab-07): call llm.chat([{"role": "user", "content": prompt}],
-    #               temperature=0.0, max_tokens=80) inside try/except llm.LLMError;
-    #               on error: logger.warning("rewrite_failed", ...) and return question
-    # TODO(lab-07): take the first non-empty line, strip spaces and double quotes;
-    #               if empty or longer than MAX_REWRITE_CHARS (400): log and return question
-    return question
+    try:
+        result = llm.chat([{"role": "user", "content": prompt}], temperature=0.0, max_tokens=80)
+    except llm.LLMError as exc:
+        logger.warning("rewrite_failed", extra={"error": type(exc).__name__})
+        return question
+
+    text = (result.reply or "").strip()
+    rewritten = text.splitlines()[0].strip().strip('"') if text else ""
+    if not rewritten or len(rewritten) > MAX_REWRITE_CHARS:
+        logger.warning("rewrite_rejected", extra={"length": len(rewritten)})
+        return question
+    return rewritten
