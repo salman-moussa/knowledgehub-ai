@@ -21,8 +21,9 @@ def user_or_ip(request: Request) -> str:
     raise NotImplementedError("TODO(lab-10) P3: user_or_ip")
 
 
-# key_style="endpoint": the bucket is the dependency, so both chat endpoints (and every conversation id) share it
-limiter = Limiter(key_func=user_or_ip, key_style="endpoint")
+# key_style="endpoint": the bucket is the dependency, so both chat endpoints (and every conversation id) share it.
+# moving-window: any 60 seconds hold at most RATE_LIMIT_CHAT requests (a fixed window resets on the clock).
+limiter = Limiter(key_func=user_or_ip, key_style="endpoint", strategy="moving-window")
 
 
 @limiter.limit(settings.rate_limit_chat)
