@@ -20,6 +20,7 @@ dependencies = [
     "pyjwt>=2.15.1",
     "pwdlib[argon2]>=0.3.1",
     "python-multipart>=0.0.33",
+    "slowapi>=0.1.10",
 ]
 
 [dependency-groups]
@@ -36,7 +37,9 @@ markers = [
     "db: needs PostgreSQL (docker compose up -d db); uses a separate test database",
     "lab07: Lab 07 target tests (memory window, query rewriting, conversation endpoints)",
     "lab08: Lab 08 target tests (tool schemas, registry, dispatcher loop, inventory and shipping tools)",
+    "eval: regression gate against a running backend and the gateway (uv run pytest -m eval); not in the normal run",
 ]
+addopts = "-m 'not eval'"
 
 [tool.ruff]
 line-length = 120

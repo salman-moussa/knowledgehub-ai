@@ -42,6 +42,8 @@ class Settings(BaseSettings):
     # Conversation memory (Session 7): the history window sent with each follow-up
     history_token_budget: int = 1500
     history_max_messages: int = 12
+    # Security (Session 10): chat requests per user, shared by /api/chat/stream and conversation messages
+    rate_limit_chat: str = "20/minute"
 
     @property
     def cors_origin_list(self) -> list[str]:
