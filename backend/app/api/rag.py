@@ -48,11 +48,7 @@ def rag_answer(
 
     start = time.perf_counter()
     try:
-        # TODO(lab-05): replace the next two lines with
-        # outcome = rag.answer(db, llm, body.question, body.kb_id, top_k=body.top_k)
-        outcome = None
-        if outcome is None:
-            raise NotImplementedError("TODO(lab-05)")
+        outcome = rag.answer(db, llm, body.question, body.kb_id, top_k=body.top_k)
     except EmbeddingError:
         logger.warning("rag_embedding_failed", extra={"kb_id": str(body.kb_id)})
         raise HTTPException(

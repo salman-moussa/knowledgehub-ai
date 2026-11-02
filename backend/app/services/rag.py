@@ -67,20 +67,23 @@ def build_messages(question: str, context: BuiltContext) -> list[dict[str, str]]
 
 def prepare(db: Session, question: str, kb_id: UUID, top_k: int | None = None) -> Prepared:
     settings = get_settings()
-    # TODO(lab-05): hits = vector.search(...) with top_k or settings.rag_top_k
-    # no hits, or hits[0].score < settings.rag_min_score -> Prepared(hits, None, [], "low_score")
-    # context = build_context(hits, settings.rag_context_budget_tokens)
-    # no sources -> Prepared(hits, context, [], "no_context")
-    # else -> Prepared(hits, context, build_messages(question, context), None)
-    raise NotImplementedError("TODO(lab-05)")
+    hits = vector.search(db, question, kb_id, top_k=top_k or settings.rag_top_k)
+    if not hits or hits[0].score < settings.rag_min_score:
+        return Prepared(hits, None, [], "low_score")
+    context = build_context(hits, settings.rag_context_budget_tokens)
+    if not context.sources:
+        return Prepared(hits, context, [], "no_context")
+    return Prepared(hits, context, build_messages(question, context), None)
 
 
 def finalize(raw_answer: str, context: BuiltContext) -> Final:
-    # TODO(lab-05): model abstained (case-insensitive, final dot optional) -> abstain("model_not_found")
-    # check = validate_citations(raw_answer, context.sources)   (added in step 5)
-    # no valid citations -> Final(ABSTENTION, [], True, "no_valid_citation", check.invalid)
-    # else -> Final(check.text, check.citations, False, "answered", check.invalid)
-    raise NotImplementedError("TODO(lab-05)")
+    # Check abstention first: an abstention has no citations and would otherwise be labelled no_valid_citation.
+    if ABSTENTION.lower().rstrip(".") in raw_answer.lower():
+        return abstain("model_not_found")
+    check = validate_citations(raw_answer, context.sources)
+    if not check.citations:
+        return Final(ABSTENTION, [], True, "no_valid_citation", check.invalid)
+    return Final(check.text, check.citations, False, "answered", check.invalid)
 
 
 def answer(
@@ -92,7 +95,8 @@ def answer(
     *,
     top_k: int | None = None,
 ) -> RagOutcome:
-    # TODO(lab-05): prepare(); if abstaining, return RagOutcome(prepared, abstain(reason), None)
-    # result = llm.chat(prepared.messages, temperature=0.0)
-    # return RagOutcome(prepared, finalize(result.reply, prepared.context), result)
-    raise NotImplementedError("TODO(lab-05)")
+    prepared = prepare(db, question, kb_id, top_k)
+    if prepared.abstain_reason is not None or prepared.context is None:
+        return RagOutcome(prepared, abstain(prepared.abstain_reason or "no_context"), None)
+    result = llm.chat(prepared.messages, temperature=0.0)
+    return RagOutcome(prepared, finalize(result.reply, prepared.context), result)
