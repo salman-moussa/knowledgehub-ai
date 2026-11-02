@@ -30,18 +30,28 @@ def require_role(*roles: str) -> Callable[..., User]:
 
 
 def allowed_kb_ids(user: User, db: Session) -> list[UUID]:
-    """Ids of every knowledge base this user may read (see the rule above)."""
-    # TODO(lab-09):
-    # 1. If user.role == "admin": return the ids of all knowledge_bases.
-    # 2. Otherwise run ONE query on knowledge_bases with two conditions joined by OR:
-    #       CAST(:role AS text) = ANY(allowed_roles)
-    #       CAST(:department AS text) = ANY(allowed_departments)
-    #    Bind user.role and user.department as parameters. Never format them into the SQL string.
-    # 3. Return a list of UUIDs.
-    raise NotImplementedError
+    """Ids of every knowledge base this user may read (see the rule above), ordered by name."""
+    if user.role == "admin":
+        rows = db.execute(text("SELECT id FROM knowledge_bases ORDER BY name"))
+    else:
+        rows = db.execute(
+            text(
+                """
+                SELECT id FROM knowledge_bases
+                WHERE CAST(:role AS text) = ANY(allowed_roles)
+                   OR CAST(:department AS text) = ANY(allowed_departments)
+                ORDER BY name
+                """
+            ),
+            {"role": user.role, "department": user.department},
+        )
+    return [row.id for row in rows]
 
 
 def require_kb_access(kb_id: UUID, allowed: list[UUID]) -> None:
     """Raise 403 with code "kb_forbidden" unless kb_id is in allowed."""
-    # TODO(lab-09)
-    raise NotImplementedError
+    if kb_id not in allowed:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"code": "kb_forbidden", "message": "You do not have access to this knowledge base."},
+        )
