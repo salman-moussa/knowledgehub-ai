@@ -9,6 +9,7 @@ These vectors match the synthetic data/cache/embeddings_768.parquet; they do not
 """
 
 import hashlib
+import json
 import math
 import re
 import time
@@ -19,7 +20,7 @@ from pydantic import BaseModel
 
 from app.main import app
 from app.services import llm as llm_module
-from app.services.llm import ChatResult, StreamChunk, Usage, estimate_cost, get_llm
+from app.services.llm import ChatResult, StreamChunk, ToolCall, Usage, estimate_cost, get_llm
 
 __all__ = ["app"]
 
@@ -37,6 +38,9 @@ class CannedLLM:
     so citations can be practised offline. It does not read or understand the question.
     For the query rewriter (Session 7) it puts the previous user message in front of the latest one: a naive
     stand-in that lets you see rewritten_query and "Searched for" offline, not a real rewrite.
+    With tools (Session 8) it asks for get_stock_level when the question names a SKU such as HX-200 (and a
+    warehouse city), and for get_order_status / track_shipment when it names "order 10452", if those tools are
+    offered; after the tool results it summarises them. Simple patterns, not understanding.
     """
 
     def _reply(self, messages: list[dict[str, str]]) -> str:
@@ -52,8 +56,51 @@ class CannedLLM:
             return CANNED_REPLY
         return f"Offline practice answer from source [1]: {' '.join(lines[1:])[:160].strip().rstrip('.')} [1]."
 
-    def _usage(self, messages: list[dict[str, str]], reply: str) -> Usage:
-        prompt = sum(len(m["content"].split()) for m in messages)
+    def _tool_calls(self, messages: list[dict[str, Any]], offered: set[str]) -> list[ToolCall] | str:
+        """Tool calls for the question, or a refusal text when it needs an order tool this role is not offered."""
+        question = messages[-1]["content"].rpartition("Question: ")[2]
+        calls: list[ToolCall] = []
+        sku = re.search(r"\b([A-Z]{2,3}-[A-Z0-9]+)\b", question)
+        city = re.search(r"\b(Lisbon|Rotterdam|Casablanca)\b", question)
+        if sku and "get_stock_level" in offered and re.search(r"stock|how many|available", question, re.I):
+            arguments = {"sku": sku.group(1), "warehouse": city.group(1) if city else None}
+            calls.append(ToolCall(f"call_{len(calls) + 1}", "get_stock_level", json.dumps(arguments)))
+        order = re.search(r"\border\s+(\d+)", question, re.I)
+        if order:
+            if "get_order_status" not in offered:
+                return "I cannot access order or shipment data with your role."
+            arguments = {"order_id": int(order.group(1))}
+            calls.append(ToolCall(f"call_{len(calls) + 1}", "get_order_status", json.dumps(arguments)))
+            if "track_shipment" in offered and re.search(r"arrive|deliver|where|track|ship", question, re.I):
+                calls.append(ToolCall(f"call_{len(calls) + 1}", "track_shipment", json.dumps(arguments)))
+        return calls
+
+    def _summarise_tools(self, messages: list[dict[str, Any]]) -> str:
+        """One sentence per tool result after the last user message."""
+        last_user = max(i for i, m in enumerate(messages) if m["role"] == "user")
+        names = {c["id"]: c["function"]["name"] for m in messages[last_user:] for c in m.get("tool_calls") or []}
+        sentences = []
+        for m in messages[last_user:]:
+            if m["role"] != "tool":
+                continue
+            outcome, name = json.loads(m["content"]), names.get(m["tool_call_id"], "tool")
+            data = outcome.get("data") or {}
+            if not outcome["ok"]:
+                sentences.append(f"I could not retrieve {name}: {outcome.get('message', outcome['error'])}")
+            elif name == "get_stock_level":
+                sentences += [f"{data['sku']} in {lv['warehouse']}: {lv['qty_available']} available "
+                              f"({lv['qty_on_hand']} on hand, {lv['qty_reserved']} reserved)." for lv in data["levels"]]
+            elif name == "get_order_status":
+                sentences.append(f"Order {data['order_id']} ({data['qty']} x {data['sku']}) is {data['status']}.")
+            else:
+                sentences += [f"Shipment {s['tracking_id']} with {s['carrier']} is {s['status']}, "
+                              f"estimated delivery {s['eta']}." for s in data["shipments"]]
+        document = self._reply([messages[last_user]])  # source [1] too, when the turn had sources
+        cited = f" {document}" if document != CANNED_REPLY else ""
+        return "Offline practice answer from live data: " + " ".join(sentences) + cited
+
+    def _usage(self, messages: list[dict[str, Any]], reply: str) -> Usage:
+        prompt = sum(len((m.get("content") or "").split()) for m in messages)
         completion = len(reply.split())
         return Usage(prompt_tokens=prompt, completion_tokens=completion, total_tokens=prompt + completion)
 
@@ -64,9 +111,15 @@ class CannedLLM:
         max_tokens: int | None = None,
         tools: list[dict[str, Any]] | None = None,
     ) -> ChatResult:
-        reply = self._reply(messages)
+        calls: list[ToolCall] | str = []
+        if tools and messages[-1]["role"] == "tool":
+            reply = self._summarise_tools(messages)
+        else:
+            calls = self._tool_calls(messages, {t["function"]["name"] for t in tools or []}) if tools else []
+            reply = calls if isinstance(calls, str) else "" if calls else self._reply(messages)
         usage = self._usage(messages, reply)
-        return ChatResult(reply=reply, usage=usage, model="dev-fake", latency_ms=0, cost_usd=estimate_cost(usage))
+        return ChatResult(reply=reply, usage=usage, model="dev-fake", latency_ms=0, cost_usd=estimate_cost(usage),
+                          tool_calls=calls if isinstance(calls, list) else [])
 
     def stream_chat(self, messages: list[dict[str, str]], temperature: float = 0.2) -> Iterator[StreamChunk]:
         reply = self._reply(messages)
