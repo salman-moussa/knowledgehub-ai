@@ -2,11 +2,16 @@ import logging
 from collections.abc import Iterator
 from dataclasses import asdict
 from pathlib import Path
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.sse import EventSourceResponse, ServerSentEvent
+from sqlalchemy.orm import Session
 
+from app.db import get_db
 from app.schemas import ChatRequest, ChatResponse, UsageOut
+from app.services import rag
+from app.services.embeddings import EmbeddingError
 from app.services.llm import (
     LLMAuthError,
     LLMError,
@@ -60,7 +65,12 @@ def chat(req: ChatRequest, llm: LLMService = Depends(get_llm)) -> ChatResponse:
 
 
 @router.post("/chat/stream", response_class=EventSourceResponse)
-def chat_stream(req: ChatRequest, llm: LLMService = Depends(get_llm)) -> Iterator[ServerSentEvent]:
+def chat_stream(
+    req: ChatRequest, llm: LLMService = Depends(get_llm), db: Session = Depends(get_db)
+) -> Iterator[ServerSentEvent]:
+    if req.kb_id is not None:
+        yield from rag_stream(db, llm, req.messages[-1].content, req.kb_id)
+        return
     temperature = req.temperature if req.temperature is not None else DEFAULT_TEMPERATURE
     messages = build_messages(req)
     usage: Usage | None = None
@@ -80,4 +90,61 @@ def chat_stream(req: ChatRequest, llm: LLMService = Depends(get_llm)) -> Iterato
     yield ServerSentEvent(
         event="done",
         data={"usage": asdict(usage) if usage else None, "finish_reason": finish_reason},
+    )
+
+
+NO_USAGE = {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}
+
+
+def rag_stream(db: Session, llm: LLMService, question: str, kb_id: UUID) -> Iterator[ServerSentEvent]:
+    """RAG mode: token events, then exactly one citations event, then done. Errors end with one error event.
+
+    Citations are validated once, on the full text: a marker can be split across two tokens ("[" then "3]").
+    """
+    try:
+        prepared = rag.prepare(db, question, kb_id)
+    except EmbeddingError:
+        logger.warning("rag_embedding_failed", extra={"kb_id": str(kb_id)})
+        yield ServerSentEvent(
+            event="error", data={"code": "embedding_unavailable", "message": "embedding service unavailable, try again"}
+        )
+        return
+    if prepared.abstain_reason is not None or prepared.context is None:
+        logger.info("rag_stream", extra={"kb_id": str(kb_id), "reason": prepared.abstain_reason})
+        yield ServerSentEvent(event="token", data={"text": rag.ABSTENTION})
+        yield ServerSentEvent(event="citations", data={"citations": []})
+        yield ServerSentEvent(
+            event="done",
+            data={"usage": NO_USAGE, "finish_reason": "stop", "abstained": True, "answer": rag.ABSTENTION},
+        )
+        return
+
+    parts: list[str] = []
+    usage: Usage | None = None
+    finish_reason: str | None = None
+    try:
+        for chunk in llm.stream_chat(prepared.messages, temperature=0.0):
+            if chunk.text:
+                parts.append(chunk.text)
+                yield ServerSentEvent(event="token", data={"text": chunk.text})
+            if chunk.usage is not None:
+                usage = chunk.usage
+            if chunk.finish_reason is not None:
+                finish_reason = chunk.finish_reason
+    except LLMError as exc:
+        logger.warning("llm_stream_failed", extra={"error_code": exc.code})
+        yield ServerSentEvent(event="error", data={"code": exc.code, "message": exc.safe_message})
+        return
+
+    final = rag.finalize("".join(parts), prepared.context)
+    logger.info(
+        "rag_stream",
+        extra={"kb_id": str(kb_id), "reason": final.reason, "citations": len(final.citations),
+               "invalid_citations": len(final.invalid_citations)},
+    )
+    yield ServerSentEvent(event="citations", data={"citations": [c.model_dump(mode="json") for c in final.citations]})
+    yield ServerSentEvent(
+        event="done",
+        data={"usage": asdict(usage) if usage else None, "finish_reason": finish_reason,
+              "abstained": final.abstained, "answer": final.answer},
     )

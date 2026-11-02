@@ -26,6 +26,7 @@ class ChatRequest(BaseModel):
 
     messages: list[ChatMessageIn] = Field(min_length=1, max_length=MAX_MESSAGES)
     temperature: float | None = Field(default=None, ge=0.0, le=1.0)
+    kb_id: UUID | None = None  # RAG mode in /api/chat/stream (Session 5); ignored by /api/chat
 
     @model_validator(mode="after")
     def last_message_is_user(self) -> "ChatRequest":
