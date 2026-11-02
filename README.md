@@ -68,6 +68,10 @@ docker compose cp data/seed/users.sql db:/tmp/users.sql
 docker compose exec db psql -U kh -d knowledgehub -f /tmp/users.sql
 ```
 
+The frontend sends `employee@meridian.example` by default. To act as another test user, run
+`localStorage.setItem("kh.devUser", "employee2@meridian.example")` in the browser console and reload
+(or set `VITE_DEV_USER` in `frontend/.env.development`).
+
 Tests marked `db` (`uv run pytest -m db`) need the running `db` service. They create and migrate their own
 database, `knowledgehub_test`, so they never touch your development data.
 

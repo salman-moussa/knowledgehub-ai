@@ -1,4 +1,4 @@
-import type { ApiMessage, StreamEvent } from "../types/api";
+import type { ApiMessage, Conversation, StoredMessage, StreamEvent } from "../types/api";
 
 /** Backend address. Set VITE_API_BASE_URL in frontend/.env.development to change it (not a secret). */
 export const API_BASE_URL: string = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
@@ -70,16 +70,70 @@ async function readErrorMessage(response: Response): Promise<string> {
   return `The server returned an error (HTTP ${response.status}). Please try again.`;
 }
 
-/** Stream an answer. With `kbId` the backend answers from that knowledge base and sends a citations event. */
-export async function* streamChat(
-  messages: ApiMessage[],
-  signal: AbortSignal,
-  kbId?: string,
-): AsyncGenerator<StreamEvent> {
-  const response = await fetch(`${API_BASE_URL}/api/chat/stream`, {
+const DEFAULT_DEV_USER = "employee@meridian.example";
+
+/**
+ * The development identity (Sessions 7 and 8): localStorage "kh.devUser", else VITE_DEV_USER, else the employee.
+ * Session 9 replaces it with a login token.
+ */
+export function getDevUser(): string {
+  try {
+    const stored = localStorage.getItem("kh.devUser");
+    if (stored) return stored;
+  } catch {
+    // storage blocked (private mode): use the fallback below
+  }
+  return import.meta.env.VITE_DEV_USER || DEFAULT_DEV_USER;
+}
+
+/** The one place that adds the identity header. Every request goes through it. */
+function headers(extra: Record<string, string> = {}): Record<string, string> {
+  return { "X-Dev-User": getDevUser(), ...extra };
+}
+
+async function getJson<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const response = await fetch(`${API_BASE_URL}${path}`, init);
+  if (!response.ok) throw new ApiError(response.status, await readErrorMessage(response));
+  return (await response.json()) as T;
+}
+
+export function listConversations(): Promise<Conversation[]> {
+  return getJson<Conversation[]>("/api/conversations", { headers: headers() });
+}
+
+export function createConversation(kbId: string): Promise<Conversation> {
+  return getJson<Conversation>("/api/conversations", {
     method: "POST",
-    headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
-    body: JSON.stringify(kbId ? { messages, kb_id: kbId } : { messages }),
+    headers: headers({ "Content-Type": "application/json" }),
+    body: JSON.stringify({ kb_id: kbId }),
+  });
+}
+
+export function listMessages(conversationId: string): Promise<StoredMessage[]> {
+  return getJson<StoredMessage[]>(`/api/conversations/${encodeURIComponent(conversationId)}/messages`, {
+    headers: headers(),
+  });
+}
+
+/** Stream an answer. With `kbId` the backend answers from that knowledge base and sends a citations event. */
+export function streamChat(messages: ApiMessage[], signal: AbortSignal, kbId?: string): AsyncGenerator<StreamEvent> {
+  return streamEvents("/api/chat/stream", kbId ? { messages, kb_id: kbId } : { messages }, signal);
+}
+
+/** Post one new message to a stored conversation. Only the content is sent: the server loads the history. */
+export function streamConversationMessage(
+  conversationId: string,
+  content: string,
+  signal: AbortSignal,
+): AsyncGenerator<StreamEvent> {
+  return streamEvents(`/api/conversations/${encodeURIComponent(conversationId)}/messages`, { content }, signal);
+}
+
+async function* streamEvents(path: string, body: unknown, signal: AbortSignal): AsyncGenerator<StreamEvent> {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    method: "POST",
+    headers: headers({ "Content-Type": "application/json", Accept: "text/event-stream" }),
+    body: JSON.stringify(body),
     signal,
   });
   if (!response.ok || response.body === null) {

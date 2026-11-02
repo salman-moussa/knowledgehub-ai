@@ -10,6 +10,8 @@ export interface ChatMessage {
   status: MessageStatus;
   /** RAG mode only: the validated sources, in first-use order. */
   citations?: Citation[];
+  /** Conversations only, on user messages: the standalone query retrieval searched for, when it was rewritten. */
+  rewrittenQuery?: string;
 }
 
 export interface ApiMessage {
@@ -23,12 +25,25 @@ export interface Usage {
   total_tokens: number;
 }
 
-/** `abstained` and `answer` (the validated text) are sent only in RAG mode. */
+/** Usage stored with a conversation answer (POST /api/conversations/{id}/messages). */
+export interface TurnUsage {
+  tokens_in: number;
+  tokens_out: number;
+  latency_ms: number;
+  cost_usd: number;
+}
+
+/**
+ * `abstained` and `answer` (the validated text) are sent only in RAG mode.
+ * `message_id` and `rewritten_query` are sent only by conversation streams.
+ */
 export interface DoneData {
-  usage: Usage | null;
+  usage: Usage | TurnUsage | null;
   finish_reason: string | null;
   abstained?: boolean;
   answer?: string;
+  message_id?: number;
+  rewritten_query?: string | null;
 }
 
 export type StreamEvent =
@@ -46,4 +61,22 @@ export interface Citation {
   page_end: number | null;
   chunk_id: number;
   snippet: string;
+}
+
+/** A stored conversation (GET /api/conversations). The title is null until the first question. */
+export interface Conversation {
+  id: string;
+  kb_id: string;
+  title: string | null;
+  updated_at: string;
+}
+
+/** A stored message (GET /api/conversations/{id}/messages). */
+export interface StoredMessage {
+  id: number;
+  role: "user" | "assistant" | "tool";
+  content: string;
+  rewritten_query: string | null;
+  citations: Citation[] | null;
+  created_at: string;
 }

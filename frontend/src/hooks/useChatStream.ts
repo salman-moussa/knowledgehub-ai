@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { streamChat } from "../api/client";
+import { streamChat, streamConversationMessage } from "../api/client";
 import type { ApiMessage, ChatMessage } from "../types/api";
 
 export type ChatStatus = "idle" | "streaming" | "error";
@@ -26,6 +26,7 @@ export function useChatStream() {
   const [error, setError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const kbIdRef = useRef<string | undefined>(undefined); // the knowledge base of the last question, for retry
+  const conversationRef = useRef<string | undefined>(undefined); // the conversation of the last question, for retry
 
   const updateMessage = useCallback((id: string, change: (m: ChatMessage) => ChatMessage) => {
     setMessages((prev) => prev.map((m) => (m.id === id ? change(m) : m)));
@@ -38,7 +39,7 @@ export function useChatStream() {
   useEffect(() => () => stop(), [stop]);
 
   const start = useCallback(
-    async (text: string, base: ChatMessage[], kbId?: string) => {
+    async (text: string, base: ChatMessage[], kbId?: string, conversationId?: string) => {
       const content = text.trim();
       if (content === "" || abortRef.current !== null) return;
 
@@ -52,7 +53,11 @@ export function useChatStream() {
       const controller = new AbortController();
       abortRef.current = controller;
       try {
-        for await (const event of streamChat(history, controller.signal, kbId)) {
+        // A stored conversation gets only the new message: the server loads the history itself.
+        const events = conversationId
+          ? streamConversationMessage(conversationId, content, controller.signal)
+          : streamChat(history, controller.signal, kbId);
+        for await (const event of events) {
           if (event.event === "token") {
             const piece = event.data.text;
             updateMessage(assistantId, (m) => ({ ...m, content: m.content + piece }));
@@ -63,6 +68,8 @@ export function useChatStream() {
             // In RAG mode the server sends the validated answer (invalid markers removed); it replaces the streamed text.
             const answer = event.data.answer;
             updateMessage(assistantId, (m) => ({ ...m, content: answer ?? m.content, status: "done" }));
+            const rewritten = event.data.rewritten_query;
+            if (rewritten) updateMessage(userMessage.id, (m) => ({ ...m, rewrittenQuery: rewritten }));
           } else {
             throw new Error(event.data.message);
           }
@@ -84,11 +91,15 @@ export function useChatStream() {
     [updateMessage],
   );
 
-  /** Send a question. With `kbId` the answer comes from that knowledge base, with citations. */
+  /**
+   * Send a question. With `kbId` the answer comes from that knowledge base, with citations.
+   * With `conversationId` the question is posted to that stored conversation instead.
+   */
   const send = useCallback(
-    (text: string, kbId?: string) => {
+    (text: string, kbId?: string, conversationId?: string) => {
       kbIdRef.current = kbId;
-      return start(text, messages, kbId);
+      conversationRef.current = conversationId;
+      return start(text, messages, kbId, conversationId);
     },
     [start, messages],
   );
@@ -97,8 +108,19 @@ export function useChatStream() {
     let i = messages.length - 1;
     while (i >= 0 && messages[i].role !== "user") i -= 1;
     if (i < 0) return Promise.resolve();
-    return start(messages[i].content, messages.slice(0, i), kbIdRef.current);
+    return start(messages[i].content, messages.slice(0, i), kbIdRef.current, conversationRef.current);
   }, [start, messages]);
 
-  return { messages, status, error, send, stop, retry };
+  /** Replace the shown messages, for example with a stored conversation. Stops a running answer first. */
+  const load = useCallback(
+    (next: ChatMessage[]) => {
+      stop();
+      setMessages(next);
+      setError(null);
+      setStatus("idle");
+    },
+    [stop],
+  );
+
+  return { messages, status, error, send, stop, retry, load };
 }
