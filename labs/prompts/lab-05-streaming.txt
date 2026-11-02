@@ -1,0 +1,50 @@
+ENGINEERING OBJECTIVE
+Add a RAG mode to the streaming chat: when the request contains a knowledge base id, the answer is grounded, streamed token by token, and followed by a citations event that the React UI shows under the answer.
+
+PROJECT CONTEXT
+- Read AGENTS.md first.
+- backend/app/api/chat.py implements POST /api/chat/stream (SSE, events token, done, error) from Lab 2, using an sse(event: str, data: dict) helper that returns "event: <name>\ndata: <json>\n\n". The LLMService comes from Depends(get_llm) and provides stream_chat(messages, temperature) yielding text deltas (str).
+- backend/app/services/rag.py (hand-written) provides:
+  - prepare(db, question, kb_id, top_k=None) -> Prepared(hits, context: BuiltContext | None, messages, abstain_reason: str | None)
+  - finalize(raw_answer: str, context: BuiltContext) -> Final(answer, citations: list[Citation], abstained: bool, reason: str, invalid_citations: list[int])
+  - ABSTENTION (the exact abstention sentence)
+- Frontend: frontend/src/api/client.ts (parseSSE) and frontend/src/hooks/useChatStream.ts from Lab 2; provided component frontend/src/components/chat/CitationList.tsx with props { citations: Citation[] }; types in frontend/src/types/api.ts.
+
+CONSTRAINTS
+- Do not change rag.prepare(), rag.finalize() or build_context().
+- When kb_id is absent, /api/chat/stream must behave exactly as before.
+- RAG event order: token (zero or more), citations (exactly one), done (exactly one). On exception: error and no done.
+- React function components and hooks, TypeScript strict, immutable state updates, no new UI library.
+
+REQUIRED IMPLEMENTATION
+Backend:
+1. Add kb_id: UUID | None = None to the chat stream request model.
+2. With kb_id: question = content of the last user message; call rag.prepare(). If abstain_reason is set, emit one token event with ABSTENTION, citations with [], and done with {"usage": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}, "finish_reason": "stop", "abstained": true, "answer": ABSTENTION}; do not call the model.
+3. Otherwise stream llm.stream_chat(prepared.messages, temperature=0.0), emitting token events and collecting the text; then call rag.finalize() on the full text; emit citations with [c.model_dump(mode="json") for c in final.citations]; emit done with the standard fields from Lab 2 ("usage", "finish_reason") plus "abstained": final.abstained and "answer": final.answer. Log final.reason; do not send it.
+   Event payloads otherwise stay as in Lab 2: token {"text"}, citations {"citations": [...]}, error {"code", "message"}. Clients that do not know the extra done fields ignore them.
+Frontend:
+4. Add interface Citation to types/api.ts (n, document_id, filename, page_start: number | null, page_end: number | null, chunk_id, snippet) and citations?: Citation[] on the assistant message type.
+5. In useChatStream: on citations, store them on the current assistant message; on done, replace the streamed content with data.answer when present (validated text).
+6. Render <CitationList citations={...} /> under assistant messages with citations. Label: "[n] filename, page X" or "pages X-Y"; when page_start is null show "[n] filename" and the snippet.
+7. Add an optional kbId argument to the hook's send function, sent as kb_id.
+
+SECURITY REQUIREMENTS
+- Send no chunk content to the client beyond the 200-character snippet.
+- Do not log the context or the full prompt at INFO level.
+- error events carry a safe generic message, never a stack trace or upstream error text.
+
+ACCEPTANCE CRITERIA
+- With kb_id, the stream ends with exactly one citations event followed by one done event.
+- Abstention streams the exact sentence and makes no model call.
+- Without kb_id, tests/test_chat_stream.py passes unchanged.
+- In the browser, a cited answer shows "[1] warranty_and_returns_policy.pdf, page 2" under it.
+
+TESTS
+Backend, backend/tests/test_chat_stream_rag.py (monkeypatch rag.prepare; use the FakeLLM fixture for streaming): test_rag_stream_emits_citations_then_done, test_rag_stream_abstains_without_model_call, test_rag_stream_done_carries_validated_answer.
+Frontend (Vitest): frontend/src/__tests__/useChatStream.citations.test.ts feeding token, citations and done events and asserting the final message; frontend/src/__tests__/CitationList.test.tsx asserting filename and page label, and the null-page case.
+
+FILES EXPECTED TO CHANGE
+backend/app/api/chat.py, backend/app/schemas.py (request field only), backend/tests/test_chat_stream_rag.py (new), frontend/src/types/api.ts, frontend/src/hooks/useChatStream.ts, frontend/src/components/chat/MessageBubble.tsx, frontend/src/components/chat/CitationList.tsx (label only), frontend/src/__tests__/useChatStream.citations.test.ts (new), frontend/src/__tests__/CitationList.test.tsx (new).
+
+PROCESS
+First explain your plan and list files you will change. Wait for my approval before editing. Do not delete or rewrite unrelated code without asking. After implementing, run the tests and show results: uv run pytest -q in backend/, and npm test -- --run and npm run typecheck in frontend/.

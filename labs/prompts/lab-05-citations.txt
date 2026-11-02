@@ -1,0 +1,48 @@
+ENGINEERING OBJECTIVE
+Implement citation validation for KnowledgeHub RAG answers. After the model answers, our code must find every inline citation marker, keep only markers that refer to a source actually sent to the model, and return structured Citation objects for the API and the UI.
+
+PROJECT CONTEXT
+- Repository knowledgehub-ai, backend in backend/ (FastAPI, Pydantic v2, Python 3 type hints, uv). Read AGENTS.md first and follow it.
+- backend/app/services/retrieval/context.py already contains build_context(), ContextSource (n: int, hit: SearchHit) and BuiltContext. Do not modify them.
+- SearchHit (backend/app/schemas.py): chunk_id: int, document_id: UUID, filename: str, page_start: int | None, page_end: int | None, section: str | None, content: str, score: float.
+- Citation (backend/app/schemas.py) must have exactly: n: int, document_id: UUID, filename: str, page_start: int | None, page_end: int | None, chunk_id: int, snippet: str. Add it only if missing.
+- Answers contain markers like [1] and sometimes grouped markers like [1, 3].
+
+CONSTRAINTS
+- Standard library only (re, dataclasses). No new dependencies.
+- Do not change build_context(), the RAG prompt or any router.
+- Type hints on every function; ruff and mypy must pass as configured.
+- Pure functions: no database access, no logging inside them.
+
+REQUIRED IMPLEMENTATION
+In backend/app/services/retrieval/context.py add:
+1. A frozen dataclass CitationCheck(text: str, citations: list[Citation], invalid: list[int]).
+2. validate_citations(answer: str, sources: list[ContextSource]) -> CitationCheck:
+   - Match markers with \[(\d{1,2}(?:\s*,\s*\d{1,2})*)\] so that [2026] is NOT a citation.
+   - Keep numbers that exist as a source n; collect the others in invalid, in order of appearance.
+   - Rewrite grouped markers as single markers: [1, 3] becomes [1][3].
+   - Remove markers whose numbers are all invalid, and remove spaces left before punctuation.
+   - Return citations in first-use order, each number once.
+3. to_citation(source: ContextSource) -> Citation, where snippet is the chunk content with whitespace collapsed, at most 200 characters, ending in "..." when cut.
+
+SECURITY REQUIREMENTS
+- Never remap an invalid number to another source. Invalid means removed and reported.
+- Never put more than 200 characters of chunk content in snippet.
+- No secrets, keys or environment values in code or tests.
+
+ACCEPTANCE CRITERIA
+- validate_citations("A [1]. B [2, 7].", sources n=1,2) gives text "A [1]. B [2].", citations [1, 2], invalid [7].
+- Only invalid markers: citations [] and markers removed.
+- "[2026]" stays unchanged and is not reported as invalid.
+- "X [2]. Y [1]." gives citations in the order [2, 1].
+
+TESTS
+Create backend/tests/test_citations.py: test_valid_markers_kept_in_first_use_order, test_invalid_markers_removed_and_reported, test_grouped_markers_split, test_year_in_brackets_not_treated_as_citation, test_duplicate_markers_cited_once, test_snippet_is_truncated_to_200_chars, test_no_markers_gives_no_citations. Build SearchHit and ContextSource objects directly; no database, no network.
+
+FILES EXPECTED TO CHANGE
+- backend/app/services/retrieval/context.py (add code only)
+- backend/app/schemas.py (only if Citation is missing)
+- backend/tests/test_citations.py (new)
+
+PROCESS
+First explain your plan and list files you will change. Wait for my approval before editing. Do not delete or rewrite unrelated code without asking. After implementing, run the tests and show results: uv run pytest tests/test_citations.py -q, then uv run ruff check . and uv run mypy app.
