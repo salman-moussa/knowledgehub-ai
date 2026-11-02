@@ -108,3 +108,22 @@ def test_denied_tool_result_goes_back_to_model(scripted_llm, role_user) -> None:
     assert tool_message["tool_call_id"] == "call_9"
     assert json.loads(tool_message["content"])["error"] == "permission_denied"
     assert events[-1] == {"type": "final", "text": "I cannot access order data with your role.", "iterations": 2}
+
+
+@pytest.mark.db  # make_user stores the user in the test database
+def test_employee_cannot_track_shipment(scripted_llm, make_user, monkeypatch) -> None:
+    employee = make_user(role="employee")
+    ran: list[Any] = []
+    monkeypatch.setitem(
+        registry.TOOLS, "track_shipment",
+        replace(registry.TOOLS["track_shipment"], handler=lambda a, u: ran.append(a) or {}),
+    )
+    scripted_llm.results = [
+        LLMResult(text=None, tool_calls=[ToolCall(id="c1", name="track_shipment", arguments='{"order_id": 10452}')]),
+        LLMResult(text="I cannot access shipment data with your role."),
+    ]
+    events = list(dispatcher.run([{"role": "user", "content": "Where is order 10452?"}], employee, chat=scripted_llm))
+
+    assert events[0]["error"] == "permission_denied"
+    assert ran == []
+    assert events[-1]["type"] == "final"
