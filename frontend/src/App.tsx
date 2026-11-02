@@ -5,11 +5,13 @@ import { useAuth } from "./hooks/useAuth";
 import { AdminPage } from "./pages/AdminPage";
 import { ChatPage } from "./pages/ChatPage";
 import { LoginPage } from "./pages/LoginPage";
+import { UsagePage } from "./pages/UsagePage";
 
 /** The pages by path. Unknown paths show the chat. The dev server answers every path with index.html. */
 const ROUTES: Record<string, () => ReactElement> = {
   "/": ChatPage,
   "/admin": AdminPage,
+  "/admin/usage": UsagePage,
 };
 
 function Pages() {

@@ -42,3 +42,12 @@ describe("CitationList", () => {
     expect(container.innerHTML).toBe("");
   });
 });
+
+describe("CitationList verification (Session 10)", () => {
+  it("labels an unverified citation and only that one", () => {
+    render(<CitationList citations={[{ ...base, verified: true }, { ...base, n: 2, chunk_id: 402, verified: false }]} />);
+
+    expect(screen.getAllByText("not verified")).toHaveLength(1);
+    expect(screen.getByText("[2] warranty_and_returns_policy.pdf, page 2").textContent).toContain("not verified");
+  });
+});

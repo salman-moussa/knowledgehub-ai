@@ -76,6 +76,8 @@ export interface Citation {
   page_end: number | null;
   chunk_id: number;
   snippet: string;
+  /** Session 10: false when the cited text does not support the sentence; missing or null = not checked. */
+  verified?: boolean | null;
 }
 
 /** A stored conversation (GET /api/conversations). The title is null until the first question. */
@@ -129,4 +131,28 @@ export interface DocumentOut {
   page_count: number | null;
   created_at: string;
   indexed_at: string | null;
+}
+
+/** One user on one UTC day (GET /api/admin/usage, Session 10). Cost is estimated from configured rates. */
+export interface UsageTotals {
+  requests: number;
+  tokens_in: number;
+  tokens_out: number;
+  cost_usd: number;
+  latency_ms_avg: number;
+  latency_ms_p95: number;
+}
+
+export interface UsageRow extends UsageTotals {
+  day: string;
+  user_id: string;
+  email: string;
+}
+
+export interface UsageReport {
+  from_date: string;
+  to_date: string;
+  rows: UsageRow[];
+  totals: UsageTotals;
+  note: string;
 }

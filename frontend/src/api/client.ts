@@ -5,6 +5,7 @@ import type {
   KnowledgeBase,
   StoredMessage,
   StreamEvent,
+  UsageReport,
   User,
 } from "../types/api";
 
@@ -244,4 +245,10 @@ export function deleteDocument(documentId: string): Promise<void> {
 
 export function reindexDocument(documentId: string): Promise<DocumentOut> {
   return apiFetch<DocumentOut>(`/api/documents/${encodeURIComponent(documentId)}/reindex`, { method: "POST" });
+}
+
+/** Admins only (Session 10): tokens, estimated cost and latency per user per UTC day. Dates are YYYY-MM-DD. */
+export function getUsage(fromDate: string, toDate: string): Promise<UsageReport> {
+  const query = new URLSearchParams({ from_date: fromDate, to_date: toDate });
+  return apiFetch<UsageReport>(`/api/admin/usage?${query.toString()}`);
 }

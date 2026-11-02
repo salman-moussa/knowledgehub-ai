@@ -21,6 +21,9 @@ export function CitationList({ citations }: CitationListProps) {
           <details>
             <summary className="cursor-pointer select-none hover:text-slate-900">
               {citationLabel(citation)}
+              {citation.verified === false ? (
+                <span className="ml-2 rounded bg-amber-50 px-1.5 py-0.5 text-amber-800">not verified</span>
+              ) : null}
             </summary>
             <p className="mt-1 whitespace-pre-wrap break-words pl-4 text-slate-500">{citation.snippet}</p>
           </details>
