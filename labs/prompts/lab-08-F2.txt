@@ -1,0 +1,53 @@
+ENGINEERING OBJECTIVE
+Implement track_shipment in backend/app/services/tools/shipping.py: a call to the Meridian
+Shipping API with explicit timeouts, bounded retries and typed errors, plus tests.
+
+PROJECT CONTEXT
+- Repository knowledgehub-ai, branch lab-08-<pair>. Read AGENTS.md first.
+- We wrote by hand (do not change): ShipmentArgs (order_id: int), SHIPMENT_SCHEMA, ToolError.
+- Settings: settings.shipping_api_url, settings.shipping_api_key, settings.shipping_chaos
+  (bool, default False).
+- Mock API (mock-services/shipping-api, port 8090): GET /shipments?order_id=<int> returns
+  {"shipments": [{"tracking_id", "order_id", "carrier", "status", "eta", "last_event", ...}]};
+  requires header X-Api-Key; returns 401 without it; ?chaos=1 adds latency and HTTP 500s.
+- httpx is pinned below 1.0 in uv.lock.
+
+CONSTRAINTS
+- make_client() returns httpx.Client(base_url, headers={"X-Api-Key": key},
+  timeout=httpx.Timeout(3.0, connect=2.0)). Never timeout=None.
+- Retry only GET, only on httpx.TransportError and status 500, 502, 503, 504; MAX_ATTEMPTS = 3;
+  backoff 0.2 s * 2^(attempt-1) plus random jitter up to 0.1 s; sleep through a module-level
+  _sleep = time.sleep so tests can replace it.
+- Use "with make_client() as client" so connections are closed.
+- No new dependencies.
+
+REQUIRED IMPLEMENTATION
+1. _get(client, path, params) with the retry rules; after the last attempt raise
+   ToolError("upstream_unavailable", ...). Log each retry at WARNING with attempt and error.
+2. track_shipment(args, user): add chaos=1 to params when settings.shipping_chaos is true;
+   401/403 -> log at ERROR and raise ToolError("upstream_auth", ...) without retry;
+   other non-200 -> ToolError("upstream_error", ...); empty list -> ToolError("not_found", ...).
+3. Return {"order_id", "shipments": [{"tracking_id", "carrier", "status", "eta",
+   "last_event"}]} and nothing else.
+
+SECURITY REQUIREMENTS
+- The base URL comes only from settings; the model controls only order_id.
+- Never log headers, the API key or response bodies.
+
+ACCEPTANCE CRITERIA
+- 500, 500, 200 succeeds on the third attempt. Three timeouts raise upstream_unavailable
+  after exactly 3 attempts. 401 is attempted once.
+
+TESTS
+tests/tools/test_shipping.py using httpx.MockTransport (monkeypatch make_client) and a no-op
+_sleep: test_retry_on_500_then_success, test_timeout_retried_then_gives_up,
+test_401_is_not_retried, test_chaos_flag_adds_query_param, test_client_has_timeout,
+test_extra_fields_are_dropped.
+
+FILES EXPECTED TO CHANGE
+backend/app/services/tools/shipping.py, backend/tests/tools/test_shipping.py (new)
+
+PROCESS
+First explain your plan and list the files you will change. Wait for my approval before
+editing. Do not delete or rewrite unrelated code without asking. After implementing, run the
+tests and show results: uv run pytest tests/tools/test_shipping.py -q

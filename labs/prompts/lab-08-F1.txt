@@ -1,0 +1,55 @@
+ENGINEERING OBJECTIVE
+Implement the bodies of the two inventory tools in backend/app/services/tools/inventory.py:
+get_stock_level and get_order_status, with tests.
+
+PROJECT CONTEXT
+- Repository knowledgehub-ai, branch lab-08-<pair>. Read AGENTS.md first.
+- We wrote by hand (do not change): StockArgs, OrderArgs, STOCK_SCHEMA, ORDER_SCHEMA in
+  inventory.py; ToolError(code, message) in tools/errors.py; registry.py and dispatcher.py.
+- Handler signature: def get_stock_level(args: StockArgs, user: User) -> dict and
+  def get_order_status(args: OrderArgs, user: User) -> dict.
+- Database: app.db.readonly_engine (role kh_readonly, SELECT on schema inventory only,
+  statement_timeout 2 s, read-only transactions). Tables: inventory.products(sku, name,
+  category, unit_price_eur), inventory.warehouses(id, city), inventory.stock(sku,
+  warehouse_id, qty_on_hand, qty_reserved, updated_at), inventory.orders(id, customer_name,
+  sku, qty, status, created_at).
+
+CONSTRAINTS
+- SQLAlchemy text() with bound parameters only. No f-strings or concatenation in SQL.
+- For the optional warehouse filter use (CAST(:warehouse AS text) IS NULL OR w.city = :warehouse).
+- Never select unit_price_eur or customer_name.
+- No new dependencies.
+
+REQUIRED IMPLEMENTATION
+1. Module-level STOCK_SQL and ORDER_SQL constants.
+2. A helper _query(sql, params) -> list[dict] that maps sqlalchemy.exc.OperationalError to
+   ToolError("data_unavailable", "The inventory database is not responding.").
+3. get_stock_level returns {"sku", "name", "levels": [{"warehouse", "qty_on_hand",
+   "qty_reserved", "qty_available", "updated_at" (ISO string)}]} ordered by city;
+   raises ToolError("not_found", ...) when there are no rows.
+4. get_order_status returns {"order_id", "sku", "qty", "status", "created_at" (ISO string)};
+   raises ToolError("not_found", ...) when missing.
+
+SECURITY REQUIREMENTS
+- Only readonly_engine; never the main engine.
+- Return only the fields listed above (data minimisation).
+- No logging of query results.
+
+ACCEPTANCE CRITERIA
+- HX-200 in Rotterdam returns qty_available 128 with the seed data.
+- Unknown SKU raises not_found. A DB outage raises data_unavailable, not a raw exception.
+
+TESTS
+tests/tools/test_inventory.py: test_stock_level_all_and_one_warehouse,
+test_unknown_sku_not_found, test_order_status, test_db_outage_is_typed_error (monkeypatch
+readonly_engine with a fake raising OperationalError),
+test_readonly_role_cannot_write_or_read_app_tables (DELETE on inventory.orders and SELECT on
+public.users through readonly_engine both raise DBAPIError).
+
+FILES EXPECTED TO CHANGE
+backend/app/services/tools/inventory.py, backend/tests/tools/test_inventory.py (new)
+
+PROCESS
+First explain your plan and list the files you will change. Wait for my approval before
+editing. Do not delete or rewrite unrelated code without asking. After implementing, run the
+tests and show results: uv run pytest tests/tools -q
