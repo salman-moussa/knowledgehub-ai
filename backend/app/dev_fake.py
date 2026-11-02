@@ -55,7 +55,12 @@ class CannedLLM:
         lines = sources.split("\n---\n")[0].strip().splitlines()[1:-1]
         if not lines:
             return CANNED_REPLY
-        return f"Offline practice answer from source [1]: {' '.join(lines)[:160].strip().rstrip('.')} [1]."
+        # Up to 160 characters, cut after the last full sentence (or word): a cut-off word would fail the
+        # Session 10 citation check (verify_citations) and turn the answer into an abstention.
+        quote = " ".join(lines)[:161]
+        end = quote.rfind(". ") + 1 or quote.rfind(" ")
+        quote = (quote[:end] if end > 0 and len(" ".join(lines)) > 160 else quote).strip().rstrip(".")
+        return f"Offline practice answer from source [1]: {quote} [1]."
 
     def _tool_calls(self, messages: list[dict[str, Any]], offered: set[str]) -> list[ToolCall] | str:
         """Tool calls for the question, or a refusal text when it needs an order tool this role is not offered."""
