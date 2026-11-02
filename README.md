@@ -60,6 +60,14 @@ From Session 04, load the shared chunks and vectors for the whole corpus (no API
 a synthetic stand-in until the instructor rebuilds it with `course-embed`). Offline embeddings for practice:
 run `uv run uvicorn app.dev_fake:app --port 8001` and set `LLM_BASE_URL=http://localhost:8001/v1`.
 
+From Session 07, conversations belong to a user. Load the five test accounts once (from the repository root;
+requests name the user in the `X-Dev-User` header until Session 09 adds login):
+
+```bash
+docker compose cp data/seed/users.sql db:/tmp/users.sql
+docker compose exec db psql -U kh -d knowledgehub -f /tmp/users.sql
+```
+
 Tests marked `db` (`uv run pytest -m db`) need the running `db` service. They create and migrate their own
 database, `knowledgehub_test`, so they never touch your development data.
 
