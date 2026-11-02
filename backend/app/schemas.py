@@ -75,7 +75,25 @@ class SearchHit(BaseModel):
     page_end: int | None
     section: str | None
     content: str
-    score: float             # similarity = 1 - cosine distance
+    score: float             # vector: similarity = 1 - cosine distance; keyword: ts_rank_cd; hybrid: RRF score
+    vector_score: float | None = None   # similarity from vector search (the RAG gate uses it), None if not found
+    vector_rank: int | None = None      # 1 = best in the vector list, None if not in it
+    keyword_rank: int | None = None     # 1 = best in the keyword list, None if not in it
+
+
+class RetrievalConfig(BaseModel):
+    """One retrieval configuration (Lab 06): eval/configs/*.json, the eval runner and hybrid.retrieve()."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    squad: str = Field(default="default", min_length=1, max_length=40)
+    mode: Literal["vector", "keyword", "hybrid"] = "vector"
+    chunk_profile: Literal["c300", "c600", "c900"] = "c600"
+    candidate_k: int = Field(default=20, ge=10, le=50)      # hits per retriever before fusion
+    w_vector: float = Field(default=1.0, ge=0.0, le=3.0)
+    w_keyword: float = Field(default=1.0, ge=0.0, le=3.0)
+    keyword_match: Literal["any", "all"] = "any"
+    rerank: bool = False                                    # Advanced only (Prompt F.3)
 
 
 class SearchRequest(BaseModel):

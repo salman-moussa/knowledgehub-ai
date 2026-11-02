@@ -34,4 +34,5 @@ def search(db: Session, query: str, kb_id: UUID, top_k: int = 5,
         LIMIT :top_k
     """)
     rows = db.execute(sql, params).mappings().all()
-    return [SearchHit(**row) for row in rows]
+    # Lab 06: keep the similarity and the rank, so hybrid fusion and the RAG gate can still read them.
+    return [SearchHit(**row, vector_score=row["score"], vector_rank=rank) for rank, row in enumerate(rows, start=1)]
