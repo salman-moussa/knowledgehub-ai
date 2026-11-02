@@ -105,3 +105,59 @@ class SearchResponse(BaseModel):
     top_k: int
     latency_ms: int
     results: list[SearchResultItem]
+
+
+class Citation(BaseModel):
+    n: int                   # the source number in the context, as written in the answer: [n]
+    document_id: UUID
+    filename: str
+    page_start: int | None   # None for DOCX, TXT and CSV
+    page_end: int | None
+    chunk_id: int
+    snippet: str             # at most 200 characters of the chunk
+
+
+class RagAnswerRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    question: str = Field(min_length=1, max_length=2000,
+                          examples=["How many unused annual leave days can I carry over to next year?"])
+    kb_id: UUID
+    top_k: int | None = Field(default=None, ge=1, le=50)  # None = settings.rag_top_k
+    debug: bool = False  # honoured only when APP_ENV=development
+
+    @field_validator("question")
+    @classmethod
+    def question_not_blank(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("question must not be blank")
+        return value
+
+
+class RagDebugHit(BaseModel):
+    chunk_id: int
+    filename: str
+    page_start: int | None
+    score: float
+
+
+class RagDebug(BaseModel):
+    prompt_version: str
+    top_k: int
+    hits: list[RagDebugHit]
+    context_sources: list[int]
+    context_tokens: int
+    skipped_duplicates: int
+    skipped_budget: int
+    raw_answer: str | None  # the model reply before citation validation; None when the model was not called
+
+
+class RagAnswerResponse(BaseModel):
+    answer: str
+    citations: list[Citation]
+    abstained: bool
+    reason: str  # answered, low_score, no_context, model_not_found or no_valid_citation
+    usage: UsageOut | None  # None when the model was not called
+    cost_usd: float
+    latency_ms: int
+    debug: RagDebug | None = None
