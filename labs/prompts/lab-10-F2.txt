@@ -1,0 +1,46 @@
+ENGINEERING OBJECTIVE
+Add an admin Usage page that shows tokens, cost and latency per day and per user from
+GET /api/admin/usage.
+
+PROJECT CONTEXT
+- React + TypeScript strict + Vite + Tailwind v4; Vitest + React Testing Library.
+- apiFetch<T>(path) in frontend/src/api/client.ts; types in frontend/src/types/api.ts.
+- Existing pages: ChatPage, AdminPage, LoginPage; navigation shows Admin for editor/admin.
+- Response shape: {from_date, to_date, rows: [{day, user_id, email, requests, tokens_in,
+  tokens_out, cost_usd, latency_ms_avg, latency_ms_p95}], totals: {...}, note}.
+- Common components Spinner, ErrorBanner, EmptyState.
+
+CONSTRAINTS
+- No chart library and no new dependency. Bars are plain divs with widths in percent.
+- Function components and hooks. Usable at 390 px (table scrolls horizontally inside its own
+  container, the page does not) and 1440 px.
+
+REQUIRED IMPLEMENTATION
+1. frontend/src/pages/UsagePage.tsx with a date range (two <input type="date">, default last 7 days)
+   and a Refresh button.
+2. Summary tiles: total requests, total tokens (in + out), estimated cost (4 decimals,
+   labelled "estimated"), worst p95 latency in the range.
+3. Per-day bar list of cost (one bar per day, label with the value).
+4. Table per user per day with all row fields; sortable by cost and p95 (client-side).
+5. Show the API "note" text under the tiles. Route /admin/usage; link visible only for admin.
+
+SECURITY REQUIREMENTS
+- Render all values as text; never as HTML.
+- If the API returns 403, show "Only administrators can view usage." (the backend enforces it).
+
+ACCEPTANCE CRITERIA
+- With seeded data the page shows tiles, bars and table; empty range shows EmptyState.
+- 403 shows the permission message. Lint, typecheck and tests pass.
+
+TESTS
+frontend/src/__tests__/UsagePage.test.tsx with a mocked client: renders totals; sorts by p95;
+shows the 403 message; shows EmptyState for no rows.
+
+FILES EXPECTED TO CHANGE
+frontend/src/pages/UsagePage.tsx (new), frontend/src/api/client.ts, frontend/src/types/api.ts,
+the router file, the navigation component, frontend/src/__tests__/UsagePage.test.tsx (new).
+
+PROCESS
+First explain your plan and list files you will change. Wait for my approval before editing.
+Do not delete or rewrite unrelated code without asking. After implementing, run the tests
+(npm test --prefix frontend -- --run, plus lint and typecheck) and show results.

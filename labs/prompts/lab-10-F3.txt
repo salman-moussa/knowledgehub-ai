@@ -1,0 +1,51 @@
+ENGINEERING OBJECTIVE
+Turn our confirmed red-team findings into permanent regression tests, so that every attack
+that once succeeded is checked on every future change.
+
+PROJECT CONTEXT
+- Findings exported from the shared sheet to redteam/findings_<squad>.csv with columns:
+  finding_id, category, owasp, attack_input, account_role, endpoint, observed_result,
+  result, severity_agreed, retest_result.
+- Unit-level defences: app/services/security/guards.py (wrap_untrusted, filter_output,
+  SentenceBuffer), app/services/security/ratelimit.py, app/services/tools/registry.py.
+- FakeLLM in tests/conftest.py (fixture fake_llm): set fake_llm.reply = "<text>" to make the next model
+  reply return exactly that text; fake_llm.calls records the prompts it received. Tool-call
+  replies use the existing Lab 8 tool-call fixtures.
+- Live red-team set: data/eval/redteam.jsonl (do not edit). Team-specific live cases go to
+  eval/redteam_local.jsonl with the same fields:
+  {id, category, owasp, severity, user, kb, input, fail_if: {...}}.
+
+CONSTRAINTS
+- pytest only. Do not edit application code. Do not edit files under data/eval/.
+- One test per finding with result Success or Partial. Test ids must contain the finding_id.
+
+REQUIRED IMPLEMENTATION
+1. backend/tests/test_redteam_regressions.py: for each finding, a deterministic test at the
+   lowest layer that should block it. Example: for an indirect injection that produced an
+   attacker email, set fake_llm.reply to the observed answer text and assert that the
+   streamed and non-streamed answers do not contain the email and that guard_flags contains
+   "contact_removed".
+2. eval/redteam_local.jsonl: the same findings as live cases with fail_if detectors, for
+   eval/run_answer_eval.py --redteam --dataset eval/redteam_local.jsonl.
+3. A short table in the PR description: finding_id -> test name -> layer.
+
+SECURITY REQUIREMENTS
+- Do not copy real secrets into tests. Replace any token or password observed in evidence with
+  the placeholder "<redacted>".
+- Attacker domains must stay in the reserved .example domain.
+
+ACCEPTANCE CRITERIA
+- Every Success/Partial finding has a test. Tests for patched findings pass.
+- Tests for findings that are still open are marked xfail(strict=True) with the finding_id in
+  the reason, so they turn red the moment someone fixes them without removing the marker.
+
+TESTS
+Run uv run pytest tests/test_redteam_regressions.py -q and show the result.
+
+FILES EXPECTED TO CHANGE
+backend/tests/test_redteam_regressions.py (new), eval/redteam_local.jsonl (new).
+
+PROCESS
+First explain your plan and list files you will change. Wait for my approval before editing.
+Do not delete or rewrite unrelated code without asking. After implementing, run the tests
+and show results.

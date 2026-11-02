@@ -1,0 +1,52 @@
+ENGINEERING OBJECTIVE
+Add GET /api/admin/usage: tokens, cost and latency per user per day, for admins only.
+
+PROJECT CONTEXT
+- FastAPI backend, SQLAlchemy 2 sync Session with psycopg 3, PostgreSQL.
+- Table messages(id, conversation_id, role, content, tokens_in, tokens_out, latency_ms,
+  cost_usd numeric(10,6), model, created_at); conversations(id, user_id, kb_id, ...);
+  users(id, email, role, department).
+- Assistant messages carry the usage values (captured by app/services/llm.py since Session 5).
+- Auth: app/services/security/rbac.py require_role("admin").
+- Router file app/api/admin.py exists and is registered under /api.
+- Error shape: HTTPException(detail={"code": ..., "message": ...}).
+
+CONSTRAINTS
+- One raw SQL query with sqlalchemy.text() and bound parameters. No f-strings or string
+  concatenation in SQL. No new dependencies.
+- Aggregation happens in PostgreSQL, not in Python (no loading all messages into memory).
+- Days are calendar days in UTC.
+
+REQUIRED IMPLEMENTATION
+1. Query parameters: from_date (date, default today minus 6 days), to_date (date, default today),
+   user_id (UUID, optional). Reject to_date < from_date or a range longer than 92 days with 422.
+2. Response model UsageReport: {from_date, to_date, rows: [UsageRow], totals: UsageTotals,
+   note: "Cost is estimated from configured rates; the gateway spend report is authoritative."}
+   UsageRow: day, user_id, email, requests, tokens_in, tokens_out, cost_usd, latency_ms_avg, latency_ms_p95.
+3. SQL: only role = 'assistant' messages; created_at >= from_date and < to_date + 1 day;
+   GROUP BY day, user; p95 with percentile_cont(0.95) WITHIN GROUP (ORDER BY latency_ms);
+   COALESCE sums to 0; order by day desc, cost desc.
+4. Totals computed in the same request with a second aggregate query (or GROUPING SETS).
+
+SECURITY REQUIREMENTS
+- require_role("admin") on the route: editors and employees get 403.
+- Do not return message content, questions, answers or KB names; only aggregates and email.
+- Log the call (admin user id, range) without logging the result rows.
+
+ACCEPTANCE CRITERIA
+- Admin gets 200 with rows for seeded test messages; employee and editor get 403; no token 401.
+- p95 is correct for a known set of latencies in a test (for example 100, 200, ..., 2000 ms).
+- A range of 93 days returns 422.
+
+TESTS
+Add backend/tests/test_admin_usage.py: role checks (admin 200, editor 403, employee 403, none 401);
+aggregation on inserted fixture messages across two users and two days; p95 value; range validation.
+Use the existing db and auth fixtures; no gateway calls.
+
+FILES EXPECTED TO CHANGE
+backend/app/api/admin.py, backend/app/schemas.py, backend/tests/test_admin_usage.py (new).
+
+PROCESS
+First explain your plan and list files you will change. Wait for my approval before editing.
+Do not delete or rewrite unrelated code without asking. After implementing, run the tests
+(uv run pytest -q) and show results.
