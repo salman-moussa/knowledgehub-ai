@@ -17,7 +17,7 @@ from collections.abc import Iterator
 from pydantic import BaseModel
 
 from app.main import app
-from app.services.llm import ChatResult, StreamChunk, Usage, get_llm
+from app.services.llm import ChatResult, StreamChunk, Usage, estimate_cost, get_llm
 
 __all__ = ["app"]
 
@@ -29,22 +29,36 @@ WORD_DELAY_SECONDS = 0.08
 
 
 class CannedLLM:
-    """Same interface as LLMService. Ignores the question and returns CANNED_REPLY."""
+    """Same interface as LLMService. Ignores the question and returns CANNED_REPLY.
 
-    def _usage(self, messages: list[dict[str, str]]) -> Usage:
+    In RAG mode (the user message holds <sources>) it quotes the start of source [1] with a [1] marker,
+    so citations can be practised offline. It does not read or understand the question.
+    """
+
+    def _reply(self, messages: list[dict[str, str]]) -> str:
+        sources = messages[-1]["content"].partition("<sources>\n")[2].partition("\n</sources>")[0]
+        lines = sources.split("\n---\n")[0].strip().splitlines()  # source [1]: header line, then the chunk text
+        if len(lines) < 2:
+            return CANNED_REPLY
+        return f"Offline practice answer from source [1]: {' '.join(lines[1:])[:160].strip().rstrip('.')} [1]."
+
+    def _usage(self, messages: list[dict[str, str]], reply: str) -> Usage:
         prompt = sum(len(m["content"].split()) for m in messages)
-        completion = len(CANNED_REPLY.split())
+        completion = len(reply.split())
         return Usage(prompt_tokens=prompt, completion_tokens=completion, total_tokens=prompt + completion)
 
     def chat(self, messages: list[dict[str, str]], temperature: float = 0.2) -> ChatResult:
-        return ChatResult(reply=CANNED_REPLY, usage=self._usage(messages), model="dev-fake", latency_ms=0)
+        reply = self._reply(messages)
+        usage = self._usage(messages, reply)
+        return ChatResult(reply=reply, usage=usage, model="dev-fake", latency_ms=0, cost_usd=estimate_cost(usage))
 
     def stream_chat(self, messages: list[dict[str, str]], temperature: float = 0.2) -> Iterator[StreamChunk]:
-        for index, word in enumerate(CANNED_REPLY.split(" ")):
+        reply = self._reply(messages)
+        for index, word in enumerate(reply.split(" ")):
             time.sleep(WORD_DELAY_SECONDS)
             yield StreamChunk(text=word if index == 0 else f" {word}")
         yield StreamChunk(finish_reason="stop")
-        yield StreamChunk(usage=self._usage(messages))
+        yield StreamChunk(usage=self._usage(messages, reply))
 
 
 _canned = CannedLLM()
