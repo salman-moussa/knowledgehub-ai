@@ -28,7 +28,7 @@ class FakeDB:
 
 
 @pytest.fixture
-def answer_calls(make_hit, monkeypatch: pytest.MonkeyPatch) -> Iterator[list[dict[str, object]]]:
+def answer_calls(make_hit, monkeypatch: pytest.MonkeyPatch, fake_user) -> Iterator[list[dict[str, object]]]:
     hits = [make_hit(212, "employee_handbook_v3.pdf", 18, section="7.4 Carry-over", score=0.74),
             make_hit(418, "leave_policy_2026.docx", None, section="3.4 Carry-over", score=0.69)]
     sources = [ContextSource(n=1, hit=hits[0]), ContextSource(n=2, hit=hits[1])]
@@ -41,7 +41,8 @@ def answer_calls(make_hit, monkeypatch: pytest.MonkeyPatch) -> Iterator[list[dic
     calls: list[dict[str, object]] = []
 
     def fake_answer(db: object, llm: LLMService, question: str, kb_id: UUID,
-                    history: list[dict[str, str]] | None = None, *, top_k: int | None = None) -> rag.RagOutcome:
+                    history: list[dict[str, str]] | None = None, *, allowed_kb_ids: list[UUID] | None = None,
+                    top_k: int | None = None) -> rag.RagOutcome:
         calls.append({"question": question, "kb_id": kb_id, "top_k": top_k})
         return rag.RagOutcome(
             prepared=rag.Prepared(hits, context, [], None),
@@ -51,6 +52,7 @@ def answer_calls(make_hit, monkeypatch: pytest.MonkeyPatch) -> Iterator[list[dic
         )
 
     monkeypatch.setattr(rag, "answer", fake_answer)
+    fake_user([KB_ID])
     app.dependency_overrides[get_db] = lambda: FakeDB()
     yield calls
     app.dependency_overrides.pop(get_db, None)

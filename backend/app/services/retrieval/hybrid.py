@@ -29,14 +29,16 @@ def rrf_scores(
 def search(
     db: Session,
     query: str,
-    kb_id: UUID,
+    kb_id: UUID | None = None,
     top_k: int = 10,
     *,
+    allowed_kb_ids: list[UUID] | None = None,  # TODO(lab-09): required (no default), passed to both searches
     candidate_k: int = 20,
     w_vector: float = 1.0,
     w_keyword: float = 1.0,
     keyword_match: Literal["any", "all"] = "any",
 ) -> list[SearchHit]:
+    # TODO(lab-09): pass allowed_kb_ids to both searches
     vec = vector.search(db, query, kb_id, top_k=candidate_k)
     kw = keyword.search(db, query, kb_id, top_k=candidate_k, match=keyword_match)
     scores = rrf_scores([[h.chunk_id for h in vec], [h.chunk_id for h in kw]], weights=[w_vector, w_keyword])
@@ -56,7 +58,15 @@ def search(
     ]
 
 
-def retrieve(db: Session, query: str, kb_id: UUID, top_k: int, config: RetrievalConfig) -> list[SearchHit]:
+def retrieve(
+    db: Session,
+    query: str,
+    kb_id: UUID | None,
+    top_k: int,
+    config: RetrievalConfig,
+    *,
+    allowed_kb_ids: list[UUID] | None = None,  # TODO(lab-09): required (no default), passed to every search
+) -> list[SearchHit]:
     """Provided: run the retriever named in the config. The eval runner and the tournament call this.
 
     The searches are called through their modules (vector.search, keyword.search), so tests and the eval

@@ -1,21 +1,66 @@
-"""Dev-only ingestion route. main.py includes this router only when APP_ENV=development."""
+"""Documents (Session 9): upload, delete and reindex (the lifecycle), plus the dev-only ingest route of Session 3.
 
-from fastapi import APIRouter, Depends, HTTPException
+Lifecycle (Lab 09 step 5, Prompt F.1):
+    upload -> pending -> processing -> indexed
+                                   \\-> failed
+    indexed | failed --reindex--> pending
+    pending | indexed | failed --delete--> deleted (chunks removed; row kept)
+    delete or reindex while processing -> 409; anything on a deleted document -> 404
+
+main.py includes `router` always and `dev_router` (POST /api/ingest) only when APP_ENV=development.
+"""
+
+from uuid import UUID
+
+from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, UploadFile
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import REPO_ROOT
 from app.db import get_db
-from app.models import KnowledgeBase
+from app.models import KnowledgeBase, User
 from app.schemas import IngestRequest, IngestResponse
 from app.services.ingestion.pipeline import ingest_file
+from app.services.security.auth import get_current_user
 
 router = APIRouter(tags=["documents"])
+dev_router = APIRouter(tags=["documents"])
 
 CORPUS_ROOT = REPO_ROOT / "data" / "corpus"
+NOT_IMPLEMENTED = {"code": "not_implemented", "message": "Lab 09 step 5"}
 
 
-@router.post("/ingest", response_model=IngestResponse)
+@router.post("/kbs/{kb_id}/documents", status_code=202)
+def upload_document(
+    kb_id: UUID,
+    background_tasks: BackgroundTasks,
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> None:
+    # TODO(lab-09): Prompt F.1 item 1 (require_role("editor", "admin"), KB access, validate_upload, duplicate 409,
+    # insert pending row, write the file by document id, commit, then queue ingest_document_job; 202 DocumentOut)
+    raise HTTPException(501, detail=NOT_IMPLEMENTED)
+
+
+@router.delete("/documents/{document_id}", status_code=204)
+def delete_document(document_id: UUID, db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> None:
+    # TODO(lab-09): Prompt F.1 item 3
+    raise HTTPException(501, detail=NOT_IMPLEMENTED)
+
+
+@router.post("/documents/{document_id}/reindex", status_code=202)
+def reindex_document(
+    document_id: UUID,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> None:
+    # TODO(lab-09): Prompt F.1 item 4
+    raise HTTPException(501, detail=NOT_IMPLEMENTED)
+
+
+@dev_router.post("/ingest", response_model=IngestResponse)
 def ingest(req: IngestRequest, db: Session = Depends(get_db)) -> IngestResponse:
     """Ingest one file from data/corpus (path relative to the repository root). No embeddings."""
     path = (REPO_ROOT / req.path).resolve()

@@ -21,9 +21,10 @@ from app.config import get_settings
 from app.db import get_db
 from app.models import Conversation, KnowledgeBase, Message, User
 from app.schemas import ConversationCreate, ConversationOut, MessageIn, MessageOut
-from app.security.auth import get_current_user
 from app.services import llm, memory, rag
 from app.services.embeddings import EmbeddingError
+from app.services.security import rbac
+from app.services.security.auth import get_current_user
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/conversations", tags=["conversations"])
@@ -59,6 +60,18 @@ def owned_conversation(
     return conversation
 
 
+def readable_conversation(
+    conversation: Conversation = Depends(owned_conversation),
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> Conversation:
+    """The owner check plus the knowledge base check, for every new message. It is a dependency because the
+    body of the streaming route runs after the 200 has been sent: a 403 raised there could not reach the client."""
+    # TODO(lab-09): check the STORED conversation.kb_id (never a kb_id from the request body):
+    # rbac.require_kb_access(conversation.kb_id, rbac.allowed_kb_ids(user, db))
+    return conversation
+
+
 @router.get("", response_model=list[ConversationOut])
 def list_conversations(
     db: Session = Depends(get_db), user: User = Depends(get_current_user)
@@ -75,7 +88,7 @@ def list_conversations(
 def create_conversation(
     body: ConversationCreate, db: Session = Depends(get_db), user: User = Depends(get_current_user)
 ) -> Conversation:
-    # TODO(lab-09): check knowledge base access
+    # TODO(lab-09): check knowledge base access: rbac.require_kb_access(body.kb_id, rbac.allowed_kb_ids(user, db))
     if db.get(KnowledgeBase, body.kb_id) is None:
         raise HTTPException(404, detail={"code": "kb_not_found", "message": "knowledge base not found"})
     conversation = Conversation(user_id=user.id, kb_id=body.kb_id, title=body.title)
@@ -99,12 +112,13 @@ def list_messages(
 @router.post("/{conversation_id}/messages", response_class=EventSourceResponse)
 def post_message(
     body: MessageIn,
-    conversation: Conversation = Depends(owned_conversation),
+    conversation: Conversation = Depends(readable_conversation),
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ) -> Iterator[ServerSentEvent]:
     """Owner check (dependency), history from the database, window, rewrite, store the user message, stream the
     answer, store the assistant message. Ends with exactly one done event or one error event."""
+    # TODO(lab-09): pass allowed_kb_ids=rbac.allowed_kb_ids(user, db) to rag.stream_answer()
     rows = db.scalars(
         select(Message)
         .where(Message.conversation_id == conversation.id, Message.role.in_(("user", "assistant")))

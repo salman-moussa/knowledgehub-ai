@@ -152,13 +152,14 @@ def loaded_profile(db: Session) -> str:
 def evaluate(db: Session, rows: list[EvalRow], config: RetrievalConfig, top_k: int = TOP_K,
              query_cache: Mapping[str, list[float]] | None = None) -> list[QuestionResult]:
     kb_ids = {name: kb_id for name, kb_id in db.execute(text("SELECT name, id FROM knowledge_bases"))}
+    allowed = list(kb_ids.values())  # an offline evaluation reads every knowledge base (Session 9)
     results = []
     with cached_query_vectors(query_cache) if query_cache is not None else nullcontext():
         if rows:  # one discarded warm-up call, so connection setup is not timed
-            hybrid.retrieve(db, rows[0].question, kb_ids[rows[0].kb], top_k, config)
+            hybrid.retrieve(db, rows[0].question, kb_ids[rows[0].kb], top_k, config, allowed_kb_ids=allowed)
         for row in rows:
             start = time.perf_counter()
-            hits = hybrid.retrieve(db, row.question, kb_ids[row.kb], top_k, config)
+            hits = hybrid.retrieve(db, row.question, kb_ids[row.kb], top_k, config, allowed_kb_ids=allowed)
             latency_ms = (time.perf_counter() - start) * 1000
             results.append(QuestionResult(row, hits, first_relevant_rank(hits[:top_k], row.expected), latency_ms))
     return results

@@ -11,10 +11,12 @@ from fastapi import APIRouter, Body, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.db import get_db
-from app.models import KnowledgeBase
+from app.models import KnowledgeBase, User
 from app.schemas import SearchRequest, SearchResponse, SearchResultItem
 from app.services.embeddings import EmbeddingError, embed_texts
 from app.services.retrieval import hybrid, keyword, vector
+from app.services.security import rbac
+from app.services.security.auth import get_current_user
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["search"])
@@ -37,6 +39,7 @@ def search(
     req: Annotated[SearchRequest, Body(openapi_examples=SEARCH_EXAMPLES)],
     db: Session = Depends(get_db),
     embed: vector.Embedder = Depends(get_embedder),
+    user: User = Depends(get_current_user),
 ) -> SearchResponse:
     if req.filters is not None and req.mode != "vector":
         raise HTTPException(
@@ -44,6 +47,8 @@ def search(
         )
     if db.get(KnowledgeBase, req.kb_id) is None:
         raise HTTPException(404, detail={"code": "kb_not_found", "message": "knowledge base not found"})
+    # TODO(lab-09): allowed = rbac.allowed_kb_ids(user, db); rbac.require_kb_access(req.kb_id, allowed);
+    # then pass allowed_kb_ids=allowed to every search below.
 
     start = time.perf_counter()
     try:

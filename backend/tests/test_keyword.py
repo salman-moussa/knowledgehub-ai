@@ -49,28 +49,30 @@ def manuals(db_session: Session, kb_products: UUID) -> dict[str, int]:
 
 
 def test_finds_part_number_first(db_session: Session, kb_products: UUID, manuals: dict[str, int]) -> None:
-    hits = keyword.search(db_session, "TL-55 calibration interval", kb_products)
+    hits = keyword.search(db_session, "TL-55 calibration interval", kb_products, allowed_kb_ids=[kb_products])
     assert hits[0].chunk_id == manuals["calibration"]
     assert (hits[0].filename, hits[0].page_start) == ("TL-55_torque_wrench_manual.pdf", 8)
     assert 0 < hits[0].score < 1  # ts_rank_cd with flag 32 is scaled into 0..1
 
 
 def test_any_mode_matches_natural_question(db_session: Session, kb_products: UUID, manuals: dict[str, int]) -> None:
-    hits = keyword.search(db_session, "How often must the TL-55 be calibrated?", kb_products, match="any")
+    hits = keyword.search(db_session, "How often must the TL-55 be calibrated?", kb_products,
+                          allowed_kb_ids=[kb_products], match="any")
     assert hits[0].chunk_id == manuals["calibration"]
     assert manuals["care"] in [h.chunk_id for h in hits]  # shares only "TL-55" with the question
 
 
 def test_all_mode_requires_every_term(db_session: Session, kb_products: UUID, manuals: dict[str, int]) -> None:
-    assert keyword.search(db_session, "How often must the TL-55 be calibrated?", kb_products, match="all") == []
-    hits = keyword.search(db_session, "TL-55 calibration", kb_products, match="all")
+    assert keyword.search(db_session, "How often must the TL-55 be calibrated?", kb_products,
+                          allowed_kb_ids=[kb_products], match="all") == []
+    hits = keyword.search(db_session, "TL-55 calibration", kb_products, allowed_kb_ids=[kb_products], match="all")
     assert [h.chunk_id for h in hits] == [manuals["calibration"]]
 
 
 def test_stopword_only_query_returns_empty(db_session: Session, kb_products: UUID, manuals: dict[str, int]) -> None:
-    assert keyword.search(db_session, "what is it", kb_products) == []
-    assert keyword.search(db_session, "what is it", kb_products, match="all") == []
-    assert keyword.search(db_session, "?!", kb_products) == []
+    assert keyword.search(db_session, "what is it", kb_products, allowed_kb_ids=[kb_products]) == []
+    assert keyword.search(db_session, "what is it", kb_products, allowed_kb_ids=[kb_products], match="all") == []
+    assert keyword.search(db_session, "?!", kb_products, allowed_kb_ids=[kb_products]) == []
 
 
 def test_filters_by_kb_and_status(db_session: Session, kb_products: UUID, kb_general: UUID) -> None:
@@ -78,12 +80,12 @@ def test_filters_by_kb_and_status(db_session: Session, kb_products: UUID, kb_gen
                        CALIBRATION, page=8)
     add_chunk(db_session, add_document(db_session, kb_general, "warranty_and_returns_policy.pdf"), 0, CALIBRATION)
     add_chunk(db_session, add_document(db_session, kb_products, "old_manual.pdf", status="failed"), 0, CALIBRATION)
-    hits = keyword.search(db_session, "TL-55 calibration interval", kb_products)
+    hits = keyword.search(db_session, "TL-55 calibration interval", kb_products, allowed_kb_ids=[kb_products])
     assert [h.chunk_id for h in hits] == [wanted]
 
 
 def test_sets_keyword_rank(db_session: Session, kb_products: UUID, manuals: dict[str, int]) -> None:
-    hits = keyword.search(db_session, "TL-55 maintenance interval", kb_products, top_k=2)
+    hits = keyword.search(db_session, "TL-55 maintenance interval", kb_products, allowed_kb_ids=[kb_products], top_k=2)
     assert [h.keyword_rank for h in hits] == [1, 2]
     assert hits[0].score >= hits[1].score
     assert all(h.vector_rank is None and h.vector_score is None for h in hits)

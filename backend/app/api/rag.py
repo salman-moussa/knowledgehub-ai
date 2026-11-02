@@ -10,11 +10,13 @@ from sqlalchemy.orm import Session
 from app.api.chat import ERROR_STATUS
 from app.config import get_settings
 from app.db import get_db
-from app.models import KnowledgeBase
+from app.models import KnowledgeBase, User
 from app.schemas import RagAnswerRequest, RagAnswerResponse, RagDebug, RagDebugHit, UsageOut
 from app.services import rag
 from app.services.embeddings import EmbeddingError
 from app.services.llm import LLMError, LLMService, get_llm
+from app.services.security import rbac
+from app.services.security.auth import get_current_user
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["rag"])
@@ -41,11 +43,16 @@ def build_debug(outcome: rag.RagOutcome, top_k: int) -> RagDebug:
 
 @router.post("/rag/answer", response_model=RagAnswerResponse, response_model_exclude_unset=True)
 def rag_answer(
-    body: RagAnswerRequest, db: Session = Depends(get_db), llm: LLMService = Depends(get_llm)
+    body: RagAnswerRequest,
+    db: Session = Depends(get_db),
+    llm: LLMService = Depends(get_llm),
+    user: User = Depends(get_current_user),
 ) -> RagAnswerResponse:
     settings = get_settings()
     if db.get(KnowledgeBase, body.kb_id) is None:
         raise HTTPException(404, detail={"code": "kb_not_found", "message": "knowledge base not found"})
+    # TODO(lab-09): allowed = rbac.allowed_kb_ids(user, db); rbac.require_kb_access(body.kb_id, allowed);
+    # then pass allowed_kb_ids=allowed to rag.answer().
 
     start = time.perf_counter()
     try:

@@ -25,12 +25,13 @@ def fakes(monkeypatch: pytest.MonkeyPatch, make_hit) -> FakeRetrievers:
     state = FakeRetrievers()
 
     def fake_vector(db: object, query: str, kb_id: UUID, top_k: int = 5, filters: object = None, *,
-                    embed: object = None) -> list[SearchHit]:
+                    allowed_kb_ids: object = None, embed: object = None) -> list[SearchHit]:
         state.calls.append(("vector", top_k, None))
         ids = state.vector_ids[:top_k]
         return [make_hit(cid, f"doc{cid}.pdf", score=round(0.9 - 0.09 * i, 2)) for i, cid in enumerate(ids)]
 
-    def fake_keyword(db: object, query: str, kb_id: UUID, top_k: int = 10, *, match: str = "any") -> list[SearchHit]:
+    def fake_keyword(db: object, query: str, kb_id: UUID, top_k: int = 10, *, allowed_kb_ids: object = None,
+                     match: str = "any") -> list[SearchHit]:
         state.calls.append(("keyword", top_k, match))
         ids = state.keyword_ids[:top_k]
         return [make_hit(cid, f"doc{cid}.pdf", score=round(0.5 - 0.05 * i, 2)) for i, cid in enumerate(ids)]
@@ -51,9 +52,9 @@ def test_rrf_formula_k60() -> None:
 
 def test_rrf_ties_broken_by_chunk_id(fakes: FakeRetrievers) -> None:
     fakes.vector_ids, fakes.keyword_ids = [1, 2, 3], [3, 4, 1]
-    assert [h.chunk_id for h in hybrid.search(None, "q", KB_ID)] == [1, 3, 2, 4]  # type: ignore[arg-type]
+    assert [h.chunk_id for h in hybrid.search(None, "q", KB_ID, allowed_kb_ids=[KB_ID])] == [1, 3, 2, 4]  # type: ignore[arg-type]
     fakes.vector_ids, fakes.keyword_ids = [3, 4, 1], [1, 2, 3]  # same scores, lists swapped
-    assert [h.chunk_id for h in hybrid.search(None, "q", KB_ID)] == [1, 3, 2, 4]  # type: ignore[arg-type]
+    assert [h.chunk_id for h in hybrid.search(None, "q", KB_ID, allowed_kb_ids=[KB_ID])] == [1, 3, 2, 4]  # type: ignore[arg-type]
 
 
 def test_rrf_weights_scale_contributions(fakes: FakeRetrievers) -> None:
@@ -61,7 +62,7 @@ def test_rrf_weights_scale_contributions(fakes: FakeRetrievers) -> None:
     assert scores[1] == pytest.approx(2.0 / 61)
     assert scores[2] == pytest.approx(0.5 / 61)
     fakes.vector_ids, fakes.keyword_ids = [1], [2]
-    hits = hybrid.search(None, "q", KB_ID, w_vector=1.0, w_keyword=2.0)  # type: ignore[arg-type]
+    hits = hybrid.search(None, "q", KB_ID, allowed_kb_ids=[KB_ID], w_vector=1.0, w_keyword=2.0)  # type: ignore[arg-type]
     assert [h.chunk_id for h in hits] == [2, 1]
 
 
@@ -72,13 +73,13 @@ def test_rrf_requires_one_weight_per_ranking() -> None:
 
 def test_hybrid_merges_duplicate_chunk(fakes: FakeRetrievers) -> None:
     fakes.vector_ids, fakes.keyword_ids = [5, 6], [6, 7]
-    hits = hybrid.search(None, "q", KB_ID)  # type: ignore[arg-type]
+    hits = hybrid.search(None, "q", KB_ID, allowed_kb_ids=[KB_ID])  # type: ignore[arg-type]
     assert [h.chunk_id for h in hits] == [6, 5, 7]
 
 
 def test_hybrid_keeps_ranks_and_vector_score(fakes: FakeRetrievers) -> None:
     fakes.vector_ids, fakes.keyword_ids = [5, 6], [6, 7]
-    by_id = {h.chunk_id: h for h in hybrid.search(None, "q", KB_ID)}  # type: ignore[arg-type]
+    by_id = {h.chunk_id: h for h in hybrid.search(None, "q", KB_ID, allowed_kb_ids=[KB_ID])}  # type: ignore[arg-type]
     both, vector_only, keyword_only = by_id[6], by_id[5], by_id[7]
     assert both.score == pytest.approx(1 / 62 + 1 / 61)
     assert (both.vector_rank, both.keyword_rank, both.vector_score) == (2, 1, pytest.approx(0.81))
@@ -89,7 +90,7 @@ def test_hybrid_keeps_ranks_and_vector_score(fakes: FakeRetrievers) -> None:
 
 def test_hybrid_respects_top_k(fakes: FakeRetrievers) -> None:
     fakes.vector_ids, fakes.keyword_ids = list(range(1, 11)), list(range(11, 21))
-    hits = hybrid.search(None, "q", KB_ID, top_k=3, candidate_k=25, keyword_match="all")  # type: ignore[arg-type]
+    hits = hybrid.search(None, "q", KB_ID, allowed_kb_ids=[KB_ID], top_k=3, candidate_k=25, keyword_match="all")  # type: ignore[arg-type]
     assert len(hits) == 3
     assert fakes.calls == [("vector", 25, None), ("keyword", 25, "all")]
 

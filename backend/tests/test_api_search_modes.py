@@ -59,8 +59,9 @@ def chunks(db_session: Session, kb_products: UUID) -> dict[str, int]:
 
 
 @pytest.fixture
-def api(db_session: Session, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
+def api(db_session: Session, monkeypatch: pytest.MonkeyPatch, fake_user, kb_products: UUID) -> Iterator[TestClient]:
     app.dependency_overrides[get_db] = lambda: db_session
+    fake_user([kb_products])
     app.dependency_overrides[get_embedder] = lambda: query_embedder
     # hybrid.search() calls vector.search() without an embedder argument: give it the fake one
     monkeypatch.setattr(vector, "search", partial(vector.search, embed=query_embedder))

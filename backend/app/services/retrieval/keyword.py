@@ -12,6 +12,9 @@ from app.schemas import SearchHit
 
 _WORD = re.compile(r"\w[\w-]*")   # keeps codes like TL-55 and MER-HR-014 together
 
+# TODO(lab-09): in KEYWORD_SQL replace "c.kb_id = :kb_id" with the conditions
+#   c.kb_id = ANY(:allowed_kb_ids) AND (CAST(:kb_id AS uuid) IS NULL OR c.kb_id = CAST(:kb_id AS uuid))
+# next to c.tsv @@ q, and select c.kb_id.
 KEYWORD_SQL = text(
     """
     SELECT c.id AS chunk_id, c.document_id, d.filename, c.page_start, c.page_end,
@@ -37,11 +40,13 @@ def to_query_text(question: str, match: Literal["any", "all"]) -> str:
 def search(
     db: Session,
     query: str,
-    kb_id: UUID,
+    kb_id: UUID | None = None,
     top_k: int = 10,
     *,
+    allowed_kb_ids: list[UUID] | None = None,  # TODO(lab-09): required (no default), used in the SQL
     match: Literal["any", "all"] = "any",
 ) -> list[SearchHit]:
+    # TODO(lab-09): if allowed_kb_ids is empty, return [] at once (fail closed).
     query_text = to_query_text(query, match)
     if not query_text.strip():
         return []

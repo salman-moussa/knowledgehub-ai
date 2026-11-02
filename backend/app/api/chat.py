@@ -9,6 +9,7 @@ from fastapi.sse import EventSourceResponse, ServerSentEvent
 from sqlalchemy.orm import Session
 
 from app.db import get_db
+from app.models import User
 from app.schemas import ChatRequest, ChatResponse, UsageOut
 from app.services import rag
 from app.services.embeddings import EmbeddingError
@@ -21,6 +22,8 @@ from app.services.llm import (
     Usage,
     get_llm,
 )
+from app.services.security import rbac
+from app.services.security.auth import NOT_AUTHENTICATED, get_optional_user
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["chat"])
@@ -64,9 +67,26 @@ def chat(req: ChatRequest, llm: LLMService = Depends(get_llm)) -> ChatResponse:
     )
 
 
+def rag_access(
+    req: ChatRequest, db: Session = Depends(get_db), user: User | None = Depends(get_optional_user)
+) -> list[UUID] | None:
+    """Checks for RAG mode, run as a dependency: the body of a streaming route runs after the 200 has been sent,
+    so a 401 or 403 raised there could not reach the client. Plain chat (no kb_id) needs no login."""
+    if req.kb_id is None:
+        return None
+    if user is None:
+        raise HTTPException(401, detail=NOT_AUTHENTICATED, headers={"WWW-Authenticate": "Bearer"})
+    # TODO(lab-09): this path reaches retrieval too: allowed = rbac.allowed_kb_ids(user, db);
+    # rbac.require_kb_access(req.kb_id, allowed); return allowed (chat_stream passes it on to rag.prepare()).
+    return None
+
+
 @router.post("/chat/stream", response_class=EventSourceResponse)
 def chat_stream(
-    req: ChatRequest, llm: LLMService = Depends(get_llm), db: Session = Depends(get_db)
+    req: ChatRequest,
+    llm: LLMService = Depends(get_llm),
+    db: Session = Depends(get_db),
+    allowed_kb_ids: list[UUID] | None = Depends(rag_access),
 ) -> Iterator[ServerSentEvent]:
     if req.kb_id is not None:
         yield from rag_stream(db, llm, req.messages[-1].content, req.kb_id)

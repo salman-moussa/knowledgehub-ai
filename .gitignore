@@ -24,6 +24,7 @@ coverage/
 Thumbs.db
 
 # local outputs
+backend/data/uploads/
 eval/results/
 eval/reports/
 backups/

@@ -108,7 +108,8 @@ def test_post_message_streams_and_stores_rewrite(
     rewrite = "What is the warranty on the HX-200 respirator?"
     queries: list[str] = []
 
-    def fake_retrieve(db: object, query: str, kb_id: UUID, top_k: int, config: RetrievalConfig) -> list[SearchHit]:
+    def fake_retrieve(db: object, query: str, kb_id: UUID, top_k: int, config: RetrievalConfig, *,
+                      allowed_kb_ids: list[UUID] | None = None) -> list[SearchHit]:
         queries.append(query)
         hit = make_hit(412, "warranty_and_returns_policy.pdf", 3,
                        content="HX-200 respirators: 12 months from delivery.")

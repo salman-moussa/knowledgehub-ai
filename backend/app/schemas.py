@@ -71,6 +71,7 @@ class SearchFilters(BaseModel):
 class SearchHit(BaseModel):
     chunk_id: int
     document_id: UUID
+    kb_id: UUID | None = None  # Session 9: the knowledge base of the chunk (select c.kb_id in the search SQL)
     filename: str
     page_start: int | None   # None for DOCX, TXT and CSV
     page_end: int | None
@@ -231,3 +232,28 @@ class MessageOut(BaseModel):
     citations: list[Citation] | None
     tool_calls: list[dict[str, Any]] | None = None  # Session 8: {"id", "name", "arguments", "ok", "error", "iteration"}
     created_at: datetime
+
+
+# ---------------------------------------------------------------------------
+# Session 9: login, users and knowledge bases
+# ---------------------------------------------------------------------------
+class TokenOut(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+
+
+class UserOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    email: str
+    role: str
+    department: str | None
+
+
+class KnowledgeBaseOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    name: str
+    description: str | None

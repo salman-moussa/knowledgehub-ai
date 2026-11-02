@@ -26,7 +26,11 @@ class Settings(BaseSettings):
     shipping_api_url: str = "http://localhost:8090"
     shipping_api_key: str = "test-shipping-key"
     shipping_chaos: bool = False  # development only: adds chaos=1 to every shipping call
+    # Authentication and uploads (Session 9). JWT_SECRET has no default: generate one for your .env.
+    jwt_secret: SecretStr
+    jwt_expire_minutes: int = 60
     max_upload_mb: int = 20
+    upload_dir: Path = Path("data/uploads")  # relative to backend/; uploaded files are stored as <document id><ext>
     log_level: str = "INFO"
     # RAG (Session 5)
     rag_top_k: int = 6                      # hits requested from retrieval

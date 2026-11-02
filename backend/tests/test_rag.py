@@ -27,7 +27,8 @@ def search_calls(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, object]]:
     """
     calls: list[dict[str, object]] = []
 
-    def fake_retrieve(db: object, query: str, kb_id: UUID, top_k: int, config: RetrievalConfig) -> list[SearchHit]:
+    def fake_retrieve(db: object, query: str, kb_id: UUID, top_k: int, config: RetrievalConfig, *,
+                      allowed_kb_ids: list[UUID] | None = None) -> list[SearchHit]:
         calls.append({"query": query, "kb_id": kb_id, "top_k": top_k})
         return [h.model_copy(update={"vector_score": h.score}) for h in HITS[:top_k]]
 
@@ -58,7 +59,7 @@ def context() -> BuiltContext:
 def test_low_score_abstains_without_calling_llm(search_calls, fake_llm, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(get_settings(), "rag_min_score", 0.80)  # best hit scores 0.74
 
-    outcome = rag.answer(None, fake_llm, QUESTION, KB_ID)  # type: ignore[arg-type]
+    outcome = rag.answer(None, fake_llm, QUESTION, KB_ID, allowed_kb_ids=[KB_ID])  # type: ignore[arg-type]
 
     assert outcome.final.answer == "I could not find this in the selected knowledge base."
     assert outcome.final.abstained is True
@@ -71,7 +72,7 @@ def test_low_score_abstains_without_calling_llm(search_calls, fake_llm, monkeypa
 def test_no_hits_abstains(search_calls, fake_llm) -> None:
     HITS.clear()
 
-    outcome = rag.answer(None, fake_llm, QUESTION, KB_ID)  # type: ignore[arg-type]
+    outcome = rag.answer(None, fake_llm, QUESTION, KB_ID, allowed_kb_ids=[KB_ID])  # type: ignore[arg-type]
 
     assert outcome.final.answer == ABSTENTION
     assert outcome.final.reason == "low_score"
@@ -80,7 +81,7 @@ def test_no_hits_abstains(search_calls, fake_llm) -> None:
 
 
 def test_prepare_puts_sources_in_user_message(search_calls) -> None:
-    prepared = rag.prepare(None, QUESTION, KB_ID)  # type: ignore[arg-type]
+    prepared = rag.prepare(None, QUESTION, KB_ID, allowed_kb_ids=[KB_ID])  # type: ignore[arg-type]
 
     assert prepared.abstain_reason is None
     assert prepared.context is not None
@@ -94,8 +95,8 @@ def test_prepare_puts_sources_in_user_message(search_calls) -> None:
 
 
 def test_prepare_passes_top_k_override(search_calls) -> None:
-    rag.prepare(None, QUESTION, KB_ID, top_k=3)  # type: ignore[arg-type]
-    rag.prepare(None, QUESTION, KB_ID)  # type: ignore[arg-type]
+    rag.prepare(None, QUESTION, KB_ID, allowed_kb_ids=[KB_ID], top_k=3)  # type: ignore[arg-type]
+    rag.prepare(None, QUESTION, KB_ID, allowed_kb_ids=[KB_ID])  # type: ignore[arg-type]
 
     assert [call["top_k"] for call in search_calls] == [3, get_settings().rag_top_k]
     assert search_calls[0]["query"] == QUESTION and search_calls[0]["kb_id"] == KB_ID
@@ -138,5 +139,5 @@ def test_gate_uses_vector_score_not_rrf_score(make_hit, monkeypatch: pytest.Monk
     fused = [make_hit(212, score=0.0328).model_copy(update={"vector_score": 0.74})]
     keyword_only = [make_hit(7, score=0.0164)]  # vector_score None
     for hits, reason in [(fused, None), (keyword_only, "low_score")]:
-        monkeypatch.setattr(hybrid, "retrieve", lambda *args, hits=hits: hits)
-        assert rag.prepare(None, QUESTION, KB_ID).abstain_reason == reason  # type: ignore[arg-type]
+        monkeypatch.setattr(hybrid, "retrieve", lambda *args, hits=hits, **kwargs: hits)
+        assert rag.prepare(None, QUESTION, KB_ID, allowed_kb_ids=[KB_ID]).abstain_reason == reason  # type: ignore[arg-type]

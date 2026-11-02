@@ -39,16 +39,18 @@ def failing_embedder(texts: list[str]) -> list[list[float]]:
 
 
 @pytest.fixture
-def calls(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[dict[str, object]]]:
+def calls(monkeypatch: pytest.MonkeyPatch, fake_user) -> Iterator[list[dict[str, object]]]:
     recorded: list[dict[str, object]] = []
 
     def fake_search(db: object, query: str, kb_id: UUID, top_k: int = 5,
-                    filters: SearchFilters | None = None, *, embed: vector.Embedder) -> list[SearchHit]:
+                    filters: SearchFilters | None = None, *, allowed_kb_ids: list[UUID] | None = None,
+                    embed: vector.Embedder) -> list[SearchHit]:
         embed([query])  # like the real function: the query is embedded first
         recorded.append({"query": query, "kb_id": kb_id, "top_k": top_k, "filters": filters})
         return HITS[:top_k]
 
     monkeypatch.setattr(vector, "search", fake_search)
+    fake_user([KB_ID])
     app.dependency_overrides[get_db] = lambda: FakeDB()
     app.dependency_overrides[get_embedder] = lambda: fake_embedder
     yield recorded

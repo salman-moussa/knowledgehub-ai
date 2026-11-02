@@ -54,7 +54,8 @@ def test_search_returns_top_k_sorted_by_score(db_session: Session, kb_general: U
     far = add_chunk(db_session, doc, 0, one_hot(1))         # similarity 0
     close = add_chunk(db_session, doc, 1, one_hot(0, 1))    # similarity 0.7071
     exact = add_chunk(db_session, doc, 2, one_hot(0))       # similarity 1
-    hits = vector.search(db_session, "any query", kb_general, top_k=2, embed=query_embedder)
+    hits = vector.search(db_session, "any query", kb_general,
+                         allowed_kb_ids=[kb_general], top_k=2, embed=query_embedder)
     assert [h.chunk_id for h in hits] == [exact, close]
     assert hits[0].score == pytest.approx(1.0, abs=1e-6)
     assert hits[1].score == pytest.approx(1 / math.sqrt(2), abs=1e-6)
@@ -65,9 +66,11 @@ def test_search_returns_top_k_sorted_by_score(db_session: Session, kb_general: U
 def test_search_respects_kb_filter(db_session: Session, kb_general: UUID, kb_products: UUID) -> None:
     general_chunk = add_chunk(db_session, add_document(db_session, kb_general, "leave.txt"), 0, one_hot(0, 1))
     products_chunk = add_chunk(db_session, add_document(db_session, kb_products, "respirator.txt"), 0, one_hot(0))
-    general_hits = vector.search(db_session, "q", kb_general, top_k=5, embed=query_embedder)
+    general_hits = vector.search(db_session, "q", kb_general,
+                                 allowed_kb_ids=[kb_general], top_k=5, embed=query_embedder)
     assert [h.chunk_id for h in general_hits] == [general_chunk]  # the closer Products chunk never appears
-    products_hits = vector.search(db_session, "q", kb_products, top_k=5, embed=query_embedder)
+    products_hits = vector.search(db_session, "q", kb_products,
+                                  allowed_kb_ids=[kb_products], top_k=5, embed=query_embedder)
     assert [h.chunk_id for h in products_hits] == [products_chunk]
 
 
@@ -75,7 +78,8 @@ def test_search_filename_filter(db_session: Session, kb_general: UUID) -> None:
     add_chunk(db_session, add_document(db_session, kb_general, "a.txt"), 0, one_hot(0))
     wanted = add_chunk(db_session, add_document(db_session, kb_general, "b.txt"), 0, one_hot(0, 1))
     filters = SearchFilters(filenames=["b.txt"])
-    hits = vector.search(db_session, "q", kb_general, top_k=5, filters=filters, embed=query_embedder)
+    hits = vector.search(db_session, "q", kb_general,
+                         allowed_kb_ids=[kb_general], top_k=5, filters=filters, embed=query_embedder)
     assert [(h.chunk_id, h.filename) for h in hits] == [(wanted, "b.txt")]
 
 
@@ -83,12 +87,12 @@ def test_search_skips_chunks_without_embedding(db_session: Session, kb_general: 
     doc = add_document(db_session, kb_general, "half_done.txt")
     add_chunk(db_session, doc, 0, None)
     embedded = add_chunk(db_session, doc, 1, one_hot(1))
-    hits = vector.search(db_session, "q", kb_general, top_k=5, embed=query_embedder)
+    hits = vector.search(db_session, "q", kb_general, allowed_kb_ids=[kb_general], top_k=5, embed=query_embedder)
     assert [h.chunk_id for h in hits] == [embedded]
 
 
 def test_search_skips_failed_documents(db_session: Session, kb_general: UUID) -> None:
     add_chunk(db_session, add_document(db_session, kb_general, "broken.txt", status="failed"), 0, one_hot(0))
     good = add_chunk(db_session, add_document(db_session, kb_general, "good.txt"), 0, one_hot(1))
-    hits = vector.search(db_session, "q", kb_general, top_k=5, embed=query_embedder)
+    hits = vector.search(db_session, "q", kb_general, allowed_kb_ids=[kb_general], top_k=5, embed=query_embedder)
     assert [h.chunk_id for h in hits] == [good]

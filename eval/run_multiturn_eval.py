@@ -93,7 +93,8 @@ def evaluate(conversations: list[dict[str, Any]], *, rewrite: bool, top_k: int) 
                 check = turn_check(turn)
                 if index > 0 and (check.checks_rewrite or check.sources):
                     query = memory.rewrite_query(question, memory.window(history)) if rewrite else question
-                    hits = hybrid.retrieve(db, query, kb_ids[conv["kb"]], top_k, rag.RAG_RETRIEVAL)
+                    hits = hybrid.retrieve(db, query, kb_ids[conv["kb"]], top_k, rag.RAG_RETRIEVAL,
+                                           allowed_kb_ids=list(kb_ids.values()))
                     files = [h.filename for h in hits]
                     rewrite_ok, forbidden = rewrite_verdict(check, question, query)
                     results.append(TurnResult(

@@ -3,9 +3,13 @@ from pathlib import Path
 
 os.environ["LLM_BASE_URL"] = "http://fake-gateway.invalid/v1"   # tests must never reach a real gateway
 os.environ["LLM_API_KEY"] = "sk-test-not-real"                  # dummy value, not a secret
+os.environ["JWT_SECRET"] = "test-only-jwt-secret-not-used-anywhere-else"  # tokens made by the tests
 # tiktoken's cl100k_base file ships with the tests, so counting tokens never downloads it
 os.environ["TIKTOKEN_CACHE_DIR"] = str(Path(__file__).parent / "fixtures" / "tiktoken")
 
+import hashlib  # noqa: E402
+import math  # noqa: E402
+import re  # noqa: E402
 from collections.abc import Callable, Iterator  # noqa: E402
 from typing import Any  # noqa: E402
 from uuid import NAMESPACE_URL, UUID, uuid4, uuid5  # noqa: E402
@@ -14,18 +18,23 @@ import pytest  # noqa: E402
 from alembic import command  # noqa: E402
 from alembic.config import Config  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
-from sqlalchemy import Engine, create_engine, text  # noqa: E402
+from sqlalchemy import Engine, create_engine, select, text  # noqa: E402
 from sqlalchemy.engine import make_url  # noqa: E402
 from sqlalchemy.exc import OperationalError  # noqa: E402
 from sqlalchemy.orm import Session  # noqa: E402
 
+from app.api.search import get_embedder  # noqa: E402
 from app.config import get_settings  # noqa: E402
 from app.db import get_db  # noqa: E402
 from app.main import app  # noqa: E402
-from app.models import Conversation, Message, User  # noqa: E402
+from app.models import Chunk, Conversation, Document, KnowledgeBase, Message, User  # noqa: E402
 from app.schemas import SearchHit  # noqa: E402
 from app.services import llm as llm_module  # noqa: E402
+from app.services.ingestion import jobs  # noqa: E402
 from app.services.llm import ChatResult, StreamChunk, ToolCall, Usage, get_llm  # noqa: E402
+from app.services.retrieval import vector  # noqa: E402
+from app.services.security import rbac  # noqa: E402
+from app.services.security.auth import create_access_token, get_current_user, get_optional_user  # noqa: E402
 
 
 class FakeLLM:
@@ -190,8 +199,8 @@ MakeConversation = Callable[..., Conversation]
 
 
 def as_user(user: User) -> dict[str, str]:
-    """Request headers that identify `user` (development identity; Session 9 switches to a bearer token)."""
-    return {"X-Dev-User": user.email}
+    """Request headers that identify `user`: a bearer token signed with the test JWT_SECRET (Session 9)."""
+    return {"Authorization": f"Bearer {create_access_token(user.id)}"}
 
 
 @pytest.fixture
@@ -222,3 +231,125 @@ def make_conversation(db: Session, kb_general: UUID) -> MakeConversation:
         return conversation
 
     return _make
+
+
+# ---------------------------------------------------------------------------
+# Session 9: seeded users, knowledge bases, indexed documents, tokens, a fake embedder and uploads.
+# ---------------------------------------------------------------------------
+SEED_DIR = Path(__file__).resolve().parents[2] / "data" / "seed"
+DIM = 768
+_STOPWORDS = set("a an and are as at be by can do for from has have how i if in is it its my of on or our that the "
+                 "their this to was we what when which who will with you your".split())
+
+
+def fake_embed(texts: list[str]) -> list[list[float]]:
+    """Word-based fake embeddings: texts that share words get nearby vectors. No gateway call."""
+    vectors = []
+    for text_ in texts:
+        vec = [0.0] * DIM
+        for word in re.findall(r"[a-z0-9]+", text_.lower()):
+            if word not in _STOPWORDS:
+                digest = hashlib.blake2b(word.encode(), digest_size=8).digest()
+                vec[int.from_bytes(digest[:4], "little") % DIM] += 1.0 if digest[4] & 1 else -1.0
+        norm = math.sqrt(sum(x * x for x in vec)) or 1.0
+        vectors.append([x / norm for x in vec] if any(vec) else [1.0] + [0.0] * (DIM - 1))
+    return vectors
+
+
+@pytest.fixture(autouse=True)
+def fake_embedder(monkeypatch: pytest.MonkeyPatch) -> Iterator[Callable[[list[str]], list[list[float]]]]:
+    """Every test: vector.search(), the search API and the ingestion job embed with fake_embed, never the gateway."""
+    monkeypatch.setattr(vector, "embed_texts", fake_embed)
+    monkeypatch.setattr(jobs, "embed_texts", fake_embed, raising=False)
+    app.dependency_overrides[get_embedder] = lambda: fake_embed
+    yield fake_embed
+    app.dependency_overrides.pop(get_embedder, None)
+
+
+@pytest.fixture
+def users(db: Session) -> dict[str, User]:
+    """The five seed accounts from data/seed/users.sql. Keys: admin, editor, employee, employee2, it_employee."""
+    db.execute(text((SEED_DIR / "users.sql").read_text(encoding="utf-8")))
+    rows = db.scalars(select(User).where(User.email.like("%@meridian.example"))).all()
+    by_email = {u.email: u for u in rows}
+    return {
+        "admin": by_email["admin@meridian.example"],
+        "editor": by_email["editor@meridian.example"],
+        "employee": by_email["employee@meridian.example"],
+        "employee2": by_email["employee2@meridian.example"],
+        "it_employee": by_email["it.employee@meridian.example"],
+    }
+
+
+@pytest.fixture
+def kbs(db: Session) -> dict[str, KnowledgeBase]:
+    """The four seeded knowledge bases by name: General, Products, Operations, IT-Restricted."""
+    return {kb.name: kb for kb in db.scalars(select(KnowledgeBase))}
+
+
+@pytest.fixture
+def auth_headers() -> Callable[[User], dict[str, str]]:
+    """auth_headers(user) -> {"Authorization": "Bearer <valid token>"} (the same helper as as_user)."""
+    return as_user
+
+
+IndexedDoc = Callable[..., Document]
+DEFAULT_DOC_TEXT = "First paragraph of a synthetic test document.\n\nSecond paragraph of the same document."
+
+
+@pytest.fixture
+def indexed_doc(db: Session, kbs: dict[str, KnowledgeBase]) -> IndexedDoc:
+    """indexed_doc(kb_name, text=..., filename=None, status="indexed") -> a Document with one chunk per paragraph
+    of text (two by default), embedded with fake_embed."""
+
+    def _make(kb_name: str, text: str = DEFAULT_DOC_TEXT, filename: str | None = None,
+              status: str = "indexed") -> Document:
+        kb = kbs[kb_name]
+        doc = Document(kb_id=kb.id, filename=filename or f"doc-{uuid4().hex[:8]}.txt", mime_type="text/plain",
+                       sha256=hashlib.sha256(f"{text}{uuid4()}".encode()).hexdigest(), status=status)
+        db.add(doc)
+        db.flush()
+        parts = [p.strip() for p in text.split("\n\n") if p.strip()]
+        for index, (part, vec) in enumerate(zip(parts, fake_embed(parts), strict=True)):
+            db.add(Chunk(document_id=doc.id, kb_id=kb.id, chunk_index=index, content=part,
+                         token_count=len(part.split()), page_start=None, page_end=None, embedding=vec))
+        db.flush()
+        return doc
+
+    return _make
+
+
+@pytest.fixture
+def upload_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Uploaded files go to a temporary folder instead of backend/data/uploads."""
+    monkeypatch.setattr(get_settings(), "upload_dir", tmp_path)
+    return tmp_path
+
+
+@pytest.fixture
+def background_db(db: Session, monkeypatch: pytest.MonkeyPatch) -> Session:
+    """The ingestion job opens its own SessionLocal(); here that session joins the test transaction, so the job
+    sees the rows the request wrote and everything is rolled back after the test."""
+
+    def session_factory() -> Session:
+        return Session(bind=db.connection(), join_transaction_mode="create_savepoint", expire_on_commit=False)
+
+    monkeypatch.setattr(jobs, "SessionLocal", session_factory, raising=False)
+    return db
+
+
+@pytest.fixture
+def fake_user(monkeypatch: pytest.MonkeyPatch) -> Iterator[Callable[..., User]]:
+    """For API tests without users in a database: fake_user(allowed_kb_ids, role="admin") signs in an unsaved user
+    (get_current_user is overridden) whose readable knowledge bases are exactly `allowed_kb_ids`."""
+
+    def _sign_in(allowed_kb_ids: list[UUID], role: str = "admin", department: str | None = None) -> User:
+        user = User(id=uuid4(), email="fake.user@meridian.example", password_hash="-", role=role, department=department)
+        app.dependency_overrides[get_current_user] = lambda: user
+        app.dependency_overrides[get_optional_user] = lambda: user
+        monkeypatch.setattr(rbac, "allowed_kb_ids", lambda _user, _db: list(allowed_kb_ids))
+        return user
+
+    yield _sign_in
+    app.dependency_overrides.pop(get_current_user, None)
+    app.dependency_overrides.pop(get_optional_user, None)

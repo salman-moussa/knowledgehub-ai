@@ -94,11 +94,13 @@ def prepare(
     kb_id: UUID,
     top_k: int | None = None,
     *,
+    allowed_kb_ids: list[UUID] | None = None,  # TODO(lab-09): required (no default), passed to retrieval
     retrieval_query: str | None = None,
     history: list[dict[str, str]] | None = None,
 ) -> Prepared:
     """Retrieve with retrieval_query (the standalone rewrite) when given; the model always gets the question."""
     settings = get_settings()
+    # TODO(lab-09): pass allowed_kb_ids to hybrid.retrieve()
     hits = hybrid.retrieve(db, retrieval_query or question, kb_id, top_k or settings.rag_top_k, RAG_RETRIEVAL)
     # RRF scores only order the hits. The gate needs a similarity, and a keyword match alone is not evidence.
     best = max((h.vector_score or 0.0 for h in hits), default=0.0)
@@ -148,6 +150,7 @@ def answer(
     kb_id: UUID,
     history: list[dict[str, str]] | None = None,   # used from Session 7
     *,
+    allowed_kb_ids: list[UUID] | None = None,  # TODO(lab-09): required (no default), passed to prepare()
     top_k: int | None = None,
 ) -> RagOutcome:
     prepared = prepare(db, question, kb_id, top_k, history=history)
@@ -172,6 +175,7 @@ def stream_answer(
     question: str,
     kb_id: UUID,
     *,
+    allowed_kb_ids: list[UUID] | None = None,  # TODO(lab-09): required (no default), passed to prepare()
     history: list[dict[str, str]] | None = None,
     retrieval_query: str | None = None,
     user: User | None = None,

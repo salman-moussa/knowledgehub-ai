@@ -17,7 +17,7 @@ REQUEST = {"messages": [{"role": "user", "content": QUESTION}], "kb_id": str(KB_
 
 
 @pytest.fixture
-def prepared(make_hit, monkeypatch: pytest.MonkeyPatch) -> list[rag.Prepared]:
+def prepared(make_hit, monkeypatch: pytest.MonkeyPatch, fake_user) -> list[rag.Prepared]:
     """Replace rag.prepare. The test may put an abstaining Prepared in the returned list before sending."""
     hit = make_hit(401, "warranty_and_returns_policy.pdf", 2, section="2.1 Warranty periods", score=0.71,
                    content="2.1 Warranty periods. Hand tools, including the TL-55, carry a 24-month warranty.")
@@ -26,11 +26,13 @@ def prepared(make_hit, monkeypatch: pytest.MonkeyPatch) -> list[rag.Prepared]:
     ready = [rag.Prepared([hit], context, [{"role": "system", "content": "rules"}, {"role": "user", "content": "q"}],
                           None)]
 
-    def fake_prepare(db: object, question: str, kb_id: UUID, top_k: int | None = None) -> rag.Prepared:
+    def fake_prepare(db: object, question: str, kb_id: UUID, top_k: int | None = None, *,
+                     allowed_kb_ids: list[UUID] | None = None) -> rag.Prepared:
         assert question == QUESTION and kb_id == KB_ID
         return ready[0]
 
     monkeypatch.setattr(rag, "prepare", fake_prepare)
+    fake_user([KB_ID])  # RAG mode needs a signed-in user (Session 9)
     return ready
 
 

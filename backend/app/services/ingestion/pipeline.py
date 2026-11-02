@@ -25,7 +25,7 @@ from app.logging_setup import setup_logging
 from app.models import Chunk as ChunkRow
 from app.models import Document, KnowledgeBase
 from app.services.embeddings import DEFAULT_BATCH_SIZE, EmbeddingError, embed_texts, to_pgvector
-from app.services.ingestion.chunk import DEFAULT_MAX_TOKENS, DEFAULT_OVERLAP_TOKENS, chunk_blocks
+from app.services.ingestion.chunk import DEFAULT_MAX_TOKENS, DEFAULT_OVERLAP_TOKENS, Chunk, chunk_blocks
 from app.services.ingestion.clean import clean_blocks
 from app.services.ingestion.extract import SUPPORTED_TYPES, ExtractionError, extract
 from app.services.retrieval.vector import Embedder
@@ -77,6 +77,21 @@ def _fail(db: Session, doc: Document, error: str) -> IngestResult:
     db.commit()
     logger.warning("ingestion_failed", extra={"document_id": str(doc.id), "error_code": error.split(":", 1)[0]})
     return IngestResult(doc.id, "failed", 0, error)
+
+
+def build_chunks(path: Path, mime_type: str, *, base_metadata: dict[str, Any] | None = None) -> list[Chunk]:
+    """Provided (Session 9): extract, clean and chunk one stored file. Nothing is written to the database.
+
+    Raises ExtractionError (code no_text_layer, parse_error, empty, ...) when the file gives no usable text.
+    """
+    expected = SUPPORTED_TYPES.get(path.suffix.lower())
+    if expected is None or expected != mime_type:
+        raise ExtractionError("unsupported_type", f"Cannot process {mime_type} stored as {path.suffix}.")
+    extracted = extract(path)
+    chunks = chunk_blocks(clean_blocks(extracted.blocks), base_metadata=base_metadata)
+    if not chunks:
+        raise ExtractionError("empty", "No text left after cleaning.")
+    return chunks
 
 
 def embed_document_chunks(db: Session, document_id: UUID, *,

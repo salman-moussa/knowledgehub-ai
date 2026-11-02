@@ -45,7 +45,7 @@ def main() -> int:
         print(f"{'question':<62}{'in_scope':<10}{'best_score':<12}best_file")
         best: dict[bool, list[float]] = {True: [], False: []}
         for question, in_scope in PROBES:
-            hits = vector.search(db, question, kb_id, top_k=1)
+            hits = vector.search(db, question, kb_id, top_k=1, allowed_kb_ids=[kb_id])
             score, filename = (hits[0].score, hits[0].filename) if hits else (0.0, "-")
             best[in_scope].append(score)
             print(f"{question:<62}{'yes' if in_scope else 'no':<10}{score:<12.3f}{filename}")
