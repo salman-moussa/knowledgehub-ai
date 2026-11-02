@@ -29,7 +29,10 @@ dev = [
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
-markers = ["db: needs PostgreSQL (docker compose up -d db); uses a separate test database"]
+markers = [
+    "db: needs PostgreSQL (docker compose up -d db); uses a separate test database",
+    "lab07: Lab 07 target tests (memory window, query rewriting, conversation endpoints)",
+]
 
 [tool.ruff]
 line-length = 120
