@@ -17,6 +17,7 @@ from collections.abc import Iterator
 from pydantic import BaseModel
 
 from app.main import app
+from app.services import llm as llm_module
 from app.services.llm import ChatResult, StreamChunk, Usage, estimate_cost, get_llm
 
 __all__ = ["app"]
@@ -33,9 +34,17 @@ class CannedLLM:
 
     In RAG mode (the user message holds <sources>) it quotes the start of source [1] with a [1] marker,
     so citations can be practised offline. It does not read or understand the question.
+    For the query rewriter (Session 7) it puts the previous user message in front of the latest one: a naive
+    stand-in that lets you see rewritten_query and "Searched for" offline, not a real rewrite.
     """
 
     def _reply(self, messages: list[dict[str, str]]) -> str:
+        prompt = messages[-1]["content"]
+        if "<question>" in prompt and "Standalone query:" in prompt:
+            question = prompt.partition("<question>\n")[2].partition("\n</question>")[0].strip()
+            history = prompt.partition("<history>\n")[2].partition("\n</history>")[0]
+            previous = [line.removeprefix("User: ") for line in history.splitlines() if line.startswith("User: ")]
+            return f"{previous[-1]} {question}" if previous else question
         sources = messages[-1]["content"].partition("<sources>\n")[2].partition("\n</sources>")[0]
         lines = sources.split("\n---\n")[0].strip().splitlines()  # source [1]: header line, then the chunk text
         if len(lines) < 2:
@@ -47,7 +56,9 @@ class CannedLLM:
         completion = len(reply.split())
         return Usage(prompt_tokens=prompt, completion_tokens=completion, total_tokens=prompt + completion)
 
-    def chat(self, messages: list[dict[str, str]], temperature: float = 0.2) -> ChatResult:
+    def chat(
+        self, messages: list[dict[str, str]], temperature: float = 0.2, max_tokens: int | None = None
+    ) -> ChatResult:
         reply = self._reply(messages)
         usage = self._usage(messages, reply)
         return ChatResult(reply=reply, usage=usage, model="dev-fake", latency_ms=0, cost_usd=estimate_cost(usage))
@@ -63,6 +74,7 @@ class CannedLLM:
 
 _canned = CannedLLM()
 app.dependency_overrides[get_llm] = lambda: _canned
+llm_module.get_llm = lambda: _canned  # type: ignore[assignment]  # llm.chat() and rag.stream_answer() too
 
 
 # ---------------------------------------------------------------------------
