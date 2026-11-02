@@ -15,7 +15,9 @@ import pytest
 REPO = Path(__file__).resolve().parents[2]
 BASE_URL = os.environ.get("KH_BASE_URL", "http://localhost:8000")
 RUNS = os.environ.get("EVAL_RUNS", "1")
-BASELINE_PASS_RATE = 0.86  # TODO(lab-10): your recorded baseline from eval/reports/
+# The answer pass rate recorded with the course gateway before the change (eval/reports/). 0.86 is the course
+# reference value from the Session 10 chapter; replace it with your own measured baseline, never lower it to merge.
+BASELINE_PASS_RATE = 0.86
 
 
 def _run(args: list[str], out: Path) -> dict:
