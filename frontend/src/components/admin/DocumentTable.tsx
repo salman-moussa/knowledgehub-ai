@@ -8,6 +8,9 @@ interface DocumentRow {
   error: string | null;
   page_count: number | null;
   created_at: string;
+  version: number;
+  /** False once a newer version of the same file is indexed (capstone versioning). */
+  is_latest?: boolean;
 }
 
 interface DocumentTableProps {
@@ -51,11 +54,19 @@ export function DocumentTable({ documents, onDelete, onReindex, busyIds = new Se
             return (
               <tr key={doc.id} className="align-top">
                 <td className="px-3 py-2">
-                  <span className="block break-words font-medium text-slate-900">{doc.filename}</span>
+                  <span className="block break-words font-medium text-slate-900">
+                    {doc.filename}
+                    {doc.version > 1 ? <span className="ml-1 text-xs font-normal text-slate-500">v{doc.version}</span> : null}
+                  </span>
                   {doc.error ? <span className="mt-0.5 block break-words text-xs text-red-700">{doc.error}</span> : null}
                 </td>
                 <td className="px-3 py-2">
                   <StatusBadge status={doc.status} />
+                  {doc.is_latest === false ? (
+                    <span className="mt-1 inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-500 ring-1 ring-inset ring-slate-200">
+                      superseded
+                    </span>
+                  ) : null}
                 </td>
                 <td className="hidden px-3 py-2 text-slate-600 sm:table-cell">{doc.page_count ?? "-"}</td>
                 <td className="hidden px-3 py-2 text-slate-600 md:table-cell">{dateTime.format(new Date(doc.created_at))}</td>

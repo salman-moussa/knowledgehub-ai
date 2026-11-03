@@ -63,6 +63,17 @@ describe("AdminPage", () => {
     expect(vi.mocked(listDocuments)).toHaveBeenCalledWith(KB.id);
   });
 
+  it("labels a version that a newer indexed version supersedes", async () => {
+    vi.mocked(listDocuments).mockResolvedValue([
+      doc("d2", "remote_work_policy.txt", "indexed", { version: 2, supersedes_id: "d1" }),
+      doc("d1", "remote_work_policy.txt", "indexed", { is_latest: false }),
+    ]);
+    renderPage();
+
+    expect(await screen.findByText("v2")).toBeTruthy();
+    expect(screen.getAllByText("superseded")).toHaveLength(1);
+  });
+
   it("shows the permission message when listing documents returns 403", async () => {
     vi.mocked(listDocuments).mockRejectedValue(new ApiError(403, "kb_forbidden", "You do not have access."));
     renderPage();

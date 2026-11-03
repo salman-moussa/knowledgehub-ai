@@ -131,6 +131,9 @@ export interface DocumentOut {
   page_count: number | null;
   created_at: string;
   indexed_at: string | null;
+  /** Capstone versioning: the previous version of the same file, and false once a newer version is indexed. */
+  supersedes_id?: string | null;
+  is_latest?: boolean;
 }
 
 /** One user on one UTC day (GET /api/admin/usage, Session 10). Cost is estimated from configured rates. */
