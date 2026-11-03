@@ -44,11 +44,18 @@ def create_kb(
 @router.get("/{kb_id}/documents", response_model=list[DocumentOut])
 def list_documents(
     kb_id: UUID, db: Session = Depends(get_db), user: User = Depends(get_current_user)
-) -> list[Document]:
-    """Any user who may read the KB (403 otherwise); deleted documents are left out; newest first."""
+) -> list[DocumentOut]:
+    """Any user who may read the KB (403 otherwise); deleted documents are left out; newest first.
+    is_latest is False for a version that a newer indexed version of the same file supersedes."""
     rbac.require_kb_access(kb_id, rbac.allowed_kb_ids(user, db))
-    return list(db.scalars(
+    docs = list(db.scalars(
         select(Document)
         .where(Document.kb_id == kb_id, Document.status != "deleted")
         .order_by(Document.created_at.desc(), Document.filename)
     ))
+    newest_indexed: dict[str, int] = {}
+    for doc in docs:
+        if doc.status == "indexed":
+            newest_indexed[doc.filename] = max(doc.version, newest_indexed.get(doc.filename, 0))
+    return [DocumentOut.model_validate(doc).model_copy(update={"is_latest": doc.version >= newest_indexed.get(
+        doc.filename, 0)}) for doc in docs]

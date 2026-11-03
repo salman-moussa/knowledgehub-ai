@@ -70,7 +70,13 @@ def upload_document(
         raise HTTPException(409, detail={"code": "duplicate", "message": "This file is already in the knowledge base.",
                                          "document_id": str(existing)})
 
-    doc = Document(kb_id=kb_id, filename=checked.filename, mime_type=checked.mime_type, sha256=sha256, version=1,
+    # Versioning (Session 9 homework, capstone): the same filename in the same KB is the next version of it.
+    # The previous version stays searchable until the new one is indexed (retrieval keeps the newest indexed one).
+    previous = db.scalars(select(Document).where(
+        Document.kb_id == kb_id, Document.filename == checked.filename, Document.status != "deleted",
+    ).order_by(Document.version.desc()).limit(1)).first()
+    doc = Document(kb_id=kb_id, filename=checked.filename, mime_type=checked.mime_type, sha256=sha256,
+                   version=previous.version + 1 if previous else 1, supersedes_id=previous.id if previous else None,
                    status="pending", uploaded_by=user.id)
     db.add(doc)
     db.flush()  # the id names the stored file
@@ -84,7 +90,7 @@ def upload_document(
         raise
     db.refresh(doc)
     logger.info("document_uploaded", extra={"document_id": str(doc.id), "kb_id": str(kb_id), "user_id": str(user.id),
-                                            "status": doc.status, "bytes": len(data)})
+                                            "status": doc.status, "bytes": len(data), "version": doc.version})
     background_tasks.add_task(jobs.ingest_document_job, doc.id)  # after the commit: the job must see the row
     return doc
 

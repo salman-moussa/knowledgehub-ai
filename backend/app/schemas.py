@@ -294,6 +294,8 @@ class DocumentOut(BaseModel):
     page_count: int | None
     created_at: datetime
     indexed_at: datetime | None
+    supersedes_id: UUID | None = None
+    is_latest: bool = True  # derived in the document list: False once a newer version is indexed ("superseded")
 
 
 # Usage and cost (Session 10, Prompt F.1). Aggregates only: no message content, no questions, no KB names.

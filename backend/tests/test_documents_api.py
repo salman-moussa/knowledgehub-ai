@@ -45,7 +45,7 @@ def test_upload_returns_202_pending(client, db, users, kbs) -> None:
         "status": "pending", "error": None, "page_count": None, "indexed_at": None,
     }
     assert set(body) == {"id", "kb_id", "filename", "mime_type", "version", "status", "error", "page_count",
-                         "created_at", "indexed_at"}
+                         "created_at", "indexed_at", "supersedes_id", "is_latest"}  # capstone versioning
 
 
 def test_upload_is_indexed_by_background_job(client, db, users, kbs) -> None:

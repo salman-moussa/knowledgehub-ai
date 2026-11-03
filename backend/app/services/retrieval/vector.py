@@ -19,6 +19,13 @@ if TYPE_CHECKING:
 Embedder = Callable[[list[str]], list[list[float]]]
 
 
+# A version is superseded once a newer version of the same file in the same KB is indexed (capstone versioning).
+LATEST_VERSION = """NOT EXISTS (
+    SELECT 1 FROM documents AS newer
+    WHERE newer.kb_id = d.kb_id AND newer.filename = d.filename AND newer.version > d.version
+      AND newer.status = 'indexed')"""
+
+
 def search(db: Session, query: str, kb_id: UUID | None = None, top_k: int = 5,
            filters: SearchFilters | None = None, *,
            allowed_kb_ids: list[UUID],
@@ -33,6 +40,7 @@ def search(db: Session, query: str, kb_id: UUID | None = None, top_k: int = 5,
         "c.kb_id = ANY(:allowed_kb_ids)",
         "(CAST(:kb_id AS uuid) IS NULL OR c.kb_id = CAST(:kb_id AS uuid))",
         "d.status = 'indexed'",
+        LATEST_VERSION,
         "c.embedding IS NOT NULL",
     ]
     params: dict[str, object] = {"qvec": to_pgvector(qvec), "allowed_kb_ids": list(allowed_kb_ids), "kb_id": kb_id,

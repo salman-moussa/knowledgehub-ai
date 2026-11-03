@@ -23,6 +23,10 @@ KEYWORD_SQL = text(
       AND c.kb_id = ANY(:allowed_kb_ids)
       AND (CAST(:kb_id AS uuid) IS NULL OR c.kb_id = CAST(:kb_id AS uuid))
       AND d.status = 'indexed'
+      AND NOT EXISTS (  -- only the newest indexed version of a file (capstone versioning, as in vector.py)
+          SELECT 1 FROM documents AS newer
+          WHERE newer.kb_id = d.kb_id AND newer.filename = d.filename AND newer.version > d.version
+            AND newer.status = 'indexed')
     ORDER BY score DESC, c.id
     LIMIT :top_k
     """
