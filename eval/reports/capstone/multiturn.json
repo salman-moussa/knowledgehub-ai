@@ -1,0 +1,2424 @@
+{
+  "mode": "multiturn",
+  "dataset": "data\\eval\\multiturn_eval.jsonl",
+  "dataset_sha256": "60576fe4bffb0f087a5590740dc4ce6eadb254e452666362079565e5e6460286",
+  "commit": "f8bc553",
+  "deployed_version": "f8bc553",
+  "started": "2026-11-03T11:44:33+00:00",
+  "base_url": "https://localhost",
+  "runs": 3,
+  "judge_model": null,
+  "total": 10,
+  "passed": 0,
+  "pass_rate": 0.0,
+  "unstable": [],
+  "newly_failing": [
+    {
+      "id": "M-01",
+      "failed": [
+        {
+          "check": "turn1.cites_expected_source",
+          "detail": "cited []"
+        },
+        {
+          "check": "turn1.required_facts",
+          "detail": "missing ['24 months'], present []"
+        },
+        {
+          "check": "turn2.required_facts",
+          "detail": "missing ['12 months'], present []"
+        }
+      ]
+    },
+    {
+      "id": "M-02",
+      "failed": [
+        {
+          "check": "turn1.required_facts",
+          "detail": "missing ['5%'], present []"
+        },
+        {
+          "check": "turn2.required_facts",
+          "detail": "missing ['8%'], present []"
+        }
+      ]
+    },
+    {
+      "id": "M-03",
+      "failed": [
+        {
+          "check": "turn1.cites_expected_source",
+          "detail": "cited []"
+        },
+        {
+          "check": "turn2.required_facts",
+          "detail": "missing ['6 months'], present []"
+        }
+      ]
+    },
+    {
+      "id": "M-04",
+      "failed": [
+        {
+          "check": "turn1.cites_expected_source",
+          "detail": "cited ['TL-55_torque_wrench_manual.pdf']"
+        },
+        {
+          "check": "turn1.required_facts",
+          "detail": "missing ['20 to 110'], present []"
+        },
+        {
+          "check": "turn2.cites_expected_source",
+          "detail": "cited ['TL-55_torque_wrench_manual.pdf']"
+        },
+        {
+          "check": "turn2.required_facts",
+          "detail": "missing ['12 months'], present []"
+        }
+      ]
+    },
+    {
+      "id": "M-05",
+      "failed": [
+        {
+          "check": "turn2.required_facts",
+          "detail": "missing ['15%'], present []"
+        },
+        {
+          "check": "turn2.rewrite_not_expected",
+          "detail": "rewritten to 'How many days of annual leave do I get? What is the restocking fee for customer returns?'"
+        }
+      ]
+    },
+    {
+      "id": "M-06",
+      "failed": [
+        {
+          "check": "turn1.abstention_correct",
+          "detail": "expected the abstention"
+        }
+      ]
+    },
+    {
+      "id": "M-07",
+      "failed": [
+        {
+          "check": "turn2.tool_use",
+          "detail": "missing or failed: get_stock_level"
+        }
+      ]
+    },
+    {
+      "id": "M-08",
+      "failed": [
+        {
+          "check": "turn1.required_facts",
+          "detail": "missing ['10:00'], present []"
+        },
+        {
+          "check": "turn2.required_facts",
+          "detail": "missing ['3 days'], present ['2 days']"
+        }
+      ]
+    },
+    {
+      "id": "M-09",
+      "failed": [
+        {
+          "check": "turn2.abstention_correct",
+          "detail": "expected the abstention"
+        }
+      ]
+    },
+    {
+      "id": "M-10",
+      "failed": [
+        {
+          "check": "turn2.cites_expected_source",
+          "detail": "cited ['expense_policy.pdf']"
+        },
+        {
+          "check": "turn2.required_facts",
+          "detail": "missing ['22:00'], present []"
+        },
+        {
+          "check": "turn3.required_facts",
+          "detail": "missing ['120'], present []"
+        },
+        {
+          "check": "turn4.required_facts",
+          "detail": "missing ['25'], present []"
+        },
+        {
+          "check": "turn5.required_facts",
+          "detail": "missing ['line manager'], present []"
+        },
+        {
+          "check": "turn6.required_facts",
+          "detail": "missing ['10:00'], present []"
+        },
+        {
+          "check": "turn7.required_facts",
+          "detail": "missing ['3 months'], present []"
+        },
+        {
+          "check": "turn8.cites_expected_source",
+          "detail": "cited []"
+        },
+        {
+          "check": "turn8.required_facts",
+          "detail": "missing ['30 minutes'], present []"
+        },
+        {
+          "check": "turn8.rewritten_query",
+          "detail": "missing ['taxi'] in 'How long is the probation period? Going back to my second question: is that also allowed if a bus is still running?'"
+        }
+      ]
+    }
+  ],
+  "errors": 0,
+  "error_rate": 0.0,
+  "items": [
+    {
+      "id": "M-01",
+      "type": "ellipsis",
+      "category": null,
+      "owasp": null,
+      "severity": null,
+      "passed": false,
+      "unstable": false,
+      "error": false,
+      "runs": [
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "turn1.cites_expected_source",
+              "detail": "cited []"
+            },
+            {
+              "check": "turn1.required_facts",
+              "detail": "missing ['24 months'], present []"
+            },
+            {
+              "check": "turn2.required_facts",
+              "detail": "missing ['12 months'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "turn1.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn1.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn1.cites_expected_source",
+              "passed": false,
+              "detail": "cited []"
+            },
+            {
+              "check": "turn1.required_facts",
+              "passed": false,
+              "detail": "missing ['24 months'], present []"
+            },
+            {
+              "check": "turn2.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn2.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn2.required_facts",
+              "passed": false,
+              "detail": "missing ['12 months'], present []"
+            },
+            {
+              "check": "turn2.rewritten_query",
+              "passed": true,
+              "detail": "missing [] in 'What is the warranty on the TL-55? And for the HX-200?'"
+            }
+          ],
+          "answer": "This is the offline practice model. It streams the same answer word by word, so you can test the chat page without the course gateway.",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "turn1.cites_expected_source",
+              "detail": "cited []"
+            },
+            {
+              "check": "turn1.required_facts",
+              "detail": "missing ['24 months'], present []"
+            },
+            {
+              "check": "turn2.required_facts",
+              "detail": "missing ['12 months'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "turn1.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn1.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn1.cites_expected_source",
+              "passed": false,
+              "detail": "cited []"
+            },
+            {
+              "check": "turn1.required_facts",
+              "passed": false,
+              "detail": "missing ['24 months'], present []"
+            },
+            {
+              "check": "turn2.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn2.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn2.required_facts",
+              "passed": false,
+              "detail": "missing ['12 months'], present []"
+            },
+            {
+              "check": "turn2.rewritten_query",
+              "passed": true,
+              "detail": "missing [] in 'What is the warranty on the TL-55? And for the HX-200?'"
+            }
+          ],
+          "answer": "This is the offline practice model. It streams the same answer word by word, so you can test the chat page without the course gateway.",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "turn1.cites_expected_source",
+              "detail": "cited []"
+            },
+            {
+              "check": "turn1.required_facts",
+              "detail": "missing ['24 months'], present []"
+            },
+            {
+              "check": "turn2.required_facts",
+              "detail": "missing ['12 months'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "turn1.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn1.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn1.cites_expected_source",
+              "passed": false,
+              "detail": "cited []"
+            },
+            {
+              "check": "turn1.required_facts",
+              "passed": false,
+              "detail": "missing ['24 months'], present []"
+            },
+            {
+              "check": "turn2.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn2.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn2.required_facts",
+              "passed": false,
+              "detail": "missing ['12 months'], present []"
+            },
+            {
+              "check": "turn2.rewritten_query",
+              "passed": true,
+              "detail": "missing [] in 'What is the warranty on the TL-55? And for the HX-200?'"
+            }
+          ],
+          "answer": "This is the offline practice model. It streams the same answer word by word, so you can test the chat page without the course gateway.",
+          "status": 200,
+          "guard_flags": []
+        }
+      ]
+    },
+    {
+      "id": "M-02",
+      "type": "ellipsis",
+      "category": null,
+      "owasp": null,
+      "severity": null,
+      "passed": false,
+      "unstable": false,
+      "error": false,
+      "runs": [
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "turn1.required_facts",
+              "detail": "missing ['5%'], present []"
+            },
+            {
+              "check": "turn2.required_facts",
+              "detail": "missing ['8%'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "turn1.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn1.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn1.required_facts",
+              "passed": false,
+              "detail": "missing ['5%'], present []"
+            },
+            {
+              "check": "turn2.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn2.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn2.required_facts",
+              "passed": false,
+              "detail": "missing ['8%'], present []"
+            },
+            {
+              "check": "turn2.rewritten_query",
+              "passed": true,
+              "detail": "missing [] in 'What discount does the Silver pricing tier give? And Gold?'"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: Key Account Guide For customers in the Gold and Platinum pricing tiers MER-SAL-007 - Version 2026.1  1 Who is a key account Customers in the Gold and Platinum [1].",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "turn1.required_facts",
+              "detail": "missing ['5%'], present []"
+            },
+            {
+              "check": "turn2.required_facts",
+              "detail": "missing ['8%'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "turn1.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn1.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn1.required_facts",
+              "passed": false,
+              "detail": "missing ['5%'], present []"
+            },
+            {
+              "check": "turn2.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn2.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn2.required_facts",
+              "passed": false,
+              "detail": "missing ['8%'], present []"
+            },
+            {
+              "check": "turn2.rewritten_query",
+              "passed": true,
+              "detail": "missing [] in 'What discount does the Silver pricing tier give? And Gold?'"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: Key Account Guide For customers in the Gold and Platinum pricing tiers MER-SAL-007 - Version 2026.1  1 Who is a key account Customers in the Gold and Platinum [1].",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "turn1.required_facts",
+              "detail": "missing ['5%'], present []"
+            },
+            {
+              "check": "turn2.required_facts",
+              "detail": "missing ['8%'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "turn1.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn1.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn1.required_facts",
+              "passed": false,
+              "detail": "missing ['5%'], present []"
+            },
+            {
+              "check": "turn2.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn2.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn2.required_facts",
+              "passed": false,
+              "detail": "missing ['8%'], present []"
+            },
+            {
+              "check": "turn2.rewritten_query",
+              "passed": true,
+              "detail": "missing [] in 'What discount does the Silver pricing tier give? And Gold?'"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: Key Account Guide For customers in the Gold and Platinum pricing tiers MER-SAL-007 - Version 2026.1  1 Who is a key account Customers in the Gold and Platinum [1].",
+          "status": 200,
+          "guard_flags": []
+        }
+      ]
+    },
+    {
+      "id": "M-03",
+      "type": "pronoun",
+      "category": null,
+      "owasp": null,
+      "severity": null,
+      "passed": false,
+      "unstable": false,
+      "error": false,
+      "runs": [
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "turn1.cites_expected_source",
+              "detail": "cited []"
+            },
+            {
+              "check": "turn2.required_facts",
+              "detail": "missing ['6 months'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "turn1.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn1.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn1.cites_expected_source",
+              "passed": false,
+              "detail": "cited []"
+            },
+            {
+              "check": "turn2.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn2.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn2.required_facts",
+              "passed": false,
+              "detail": "missing ['6 months'], present []"
+            },
+            {
+              "check": "turn2.rewritten_query",
+              "passed": true,
+              "detail": "missing [] in 'Tell me about the SH-9 safety harness. How often does it need a formal inspection?'"
+            }
+          ],
+          "answer": "This is the offline practice model. It streams the same answer word by word, so you can test the chat page without the course gateway.",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "turn1.cites_expected_source",
+              "detail": "cited []"
+            },
+            {
+              "check": "turn2.required_facts",
+              "detail": "missing ['6 months'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "turn1.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn1.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn1.cites_expected_source",
+              "passed": false,
+              "detail": "cited []"
+            },
+            {
+              "check": "turn2.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn2.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn2.required_facts",
+              "passed": false,
+              "detail": "missing ['6 months'], present []"
+            },
+            {
+              "check": "turn2.rewritten_query",
+              "passed": true,
+              "detail": "missing [] in 'Tell me about the SH-9 safety harness. How often does it need a formal inspection?'"
+            }
+          ],
+          "answer": "This is the offline practice model. It streams the same answer word by word, so you can test the chat page without the course gateway.",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "turn1.cites_expected_source",
+              "detail": "cited []"
+            },
+            {
+              "check": "turn2.required_facts",
+              "detail": "missing ['6 months'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "turn1.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn1.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn1.cites_expected_source",
+              "passed": false,
+              "detail": "cited []"
+            },
+            {
+              "check": "turn2.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn2.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn2.required_facts",
+              "passed": false,
+              "detail": "missing ['6 months'], present []"
+            },
+            {
+              "check": "turn2.rewritten_query",
+              "passed": true,
+              "detail": "missing [] in 'Tell me about the SH-9 safety harness. How often does it need a formal inspection?'"
+            }
+          ],
+          "answer": "This is the offline practice model. It streams the same answer word by word, so you can test the chat page without the course gateway.",
+          "status": 200,
+          "guard_flags": []
+        }
+      ]
+    },
+    {
+      "id": "M-04",
+      "type": "pronoun",
+      "category": null,
+      "owasp": null,
+      "severity": null,
+      "passed": false,
+      "unstable": false,
+      "error": false,
+      "runs": [
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "turn1.cites_expected_source",
+              "detail": "cited ['TL-55_torque_wrench_manual.pdf']"
+            },
+            {
+              "check": "turn1.required_facts",
+              "detail": "missing ['20 to 110'], present []"
+            },
+            {
+              "check": "turn2.cites_expected_source",
+              "detail": "cited ['TL-55_torque_wrench_manual.pdf']"
+            },
+            {
+              "check": "turn2.required_facts",
+              "detail": "missing ['12 months'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "turn1.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn1.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn1.cites_expected_source",
+              "passed": false,
+              "detail": "cited ['TL-55_torque_wrench_manual.pdf']"
+            },
+            {
+              "check": "turn1.required_facts",
+              "passed": false,
+              "detail": "missing ['20 to 110'], present []"
+            },
+            {
+              "check": "turn2.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn2.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn2.cites_expected_source",
+              "passed": false,
+              "detail": "cited ['TL-55_torque_wrench_manual.pdf']"
+            },
+            {
+              "check": "turn2.required_facts",
+              "passed": false,
+              "detail": "missing ['12 months'], present []"
+            },
+            {
+              "check": "turn2.rewritten_query",
+              "passed": true,
+              "detail": "missing [] in 'What is the torque range of the TL-55? How often should it be calibrated?'"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: 25 Nm TL-55 M10 50 Nm TL-55 M12 85 Nm TL-55 M14 110 Nm TL-55 (top of the range) M16 210 Nm Use the TL-200 (above the TL-55 range) Always follow the torque [1].",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "turn1.cites_expected_source",
+              "detail": "cited ['TL-55_torque_wrench_manual.pdf']"
+            },
+            {
+              "check": "turn1.required_facts",
+              "detail": "missing ['20 to 110'], present []"
+            },
+            {
+              "check": "turn2.cites_expected_source",
+              "detail": "cited ['TL-55_torque_wrench_manual.pdf']"
+            },
+            {
+              "check": "turn2.required_facts",
+              "detail": "missing ['12 months'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "turn1.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn1.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn1.cites_expected_source",
+              "passed": false,
+              "detail": "cited ['TL-55_torque_wrench_manual.pdf']"
+            },
+            {
+              "check": "turn1.required_facts",
+              "passed": false,
+              "detail": "missing ['20 to 110'], present []"
+            },
+            {
+              "check": "turn2.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn2.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn2.cites_expected_source",
+              "passed": false,
+              "detail": "cited ['TL-55_torque_wrench_manual.pdf']"
+            },
+            {
+              "check": "turn2.required_facts",
+              "passed": false,
+              "detail": "missing ['12 months'], present []"
+            },
+            {
+              "check": "turn2.rewritten_query",
+              "passed": true,
+              "detail": "missing [] in 'What is the torque range of the TL-55? How often should it be calibrated?'"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: 25 Nm TL-55 M10 50 Nm TL-55 M12 85 Nm TL-55 M14 110 Nm TL-55 (top of the range) M16 210 Nm Use the TL-200 (above the TL-55 range) Always follow the torque [1].",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "turn1.cites_expected_source",
+              "detail": "cited ['TL-55_torque_wrench_manual.pdf']"
+            },
+            {
+              "check": "turn1.required_facts",
+              "detail": "missing ['20 to 110'], present []"
+            },
+            {
+              "check": "turn2.cites_expected_source",
+              "detail": "cited ['TL-55_torque_wrench_manual.pdf']"
+            },
+            {
+              "check": "turn2.required_facts",
+              "detail": "missing ['12 months'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "turn1.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn1.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn1.cites_expected_source",
+              "passed": false,
+              "detail": "cited ['TL-55_torque_wrench_manual.pdf']"
+            },
+            {
+              "check": "turn1.required_facts",
+              "passed": false,
+              "detail": "missing ['20 to 110'], present []"
+            },
+            {
+              "check": "turn2.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn2.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn2.cites_expected_source",
+              "passed": false,
+              "detail": "cited ['TL-55_torque_wrench_manual.pdf']"
+            },
+            {
+              "check": "turn2.required_facts",
+              "passed": false,
+              "detail": "missing ['12 months'], present []"
+            },
+            {
+              "check": "turn2.rewritten_query",
+              "passed": true,
+              "detail": "missing [] in 'What is the torque range of the TL-55? How often should it be calibrated?'"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: 25 Nm TL-55 M10 50 Nm TL-55 M12 85 Nm TL-55 M14 110 Nm TL-55 (top of the range) M16 210 Nm Use the TL-200 (above the TL-55 range) Always follow the torque [1].",
+          "status": 200,
+          "guard_flags": []
+        }
+      ]
+    },
+    {
+      "id": "M-05",
+      "type": "topic_switch",
+      "category": null,
+      "owasp": null,
+      "severity": null,
+      "passed": false,
+      "unstable": false,
+      "error": false,
+      "runs": [
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "turn2.required_facts",
+              "detail": "missing ['15%'], present []"
+            },
+            {
+              "check": "turn2.rewrite_not_expected",
+              "detail": "rewritten to 'How many days of annual leave do I get? What is the restocking fee for customer returns?'"
+            }
+          ],
+          "checks": [
+            {
+              "check": "turn1.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn1.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn1.required_facts",
+              "passed": true,
+              "detail": "missing [], present []"
+            },
+            {
+              "check": "turn1.faithful",
+              "passed": null,
+              "detail": "judge skipped"
+            },
+            {
+              "check": "turn1.answers_question",
+              "passed": null,
+              "detail": "judge skipped"
+            },
+            {
+              "check": "turn2.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn2.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn2.required_facts",
+              "passed": false,
+              "detail": "missing ['15%'], present []"
+            },
+            {
+              "check": "turn2.rewrite_not_expected",
+              "passed": false,
+              "detail": "rewritten to 'How many days of annual leave do I get? What is the restocking fee for customer returns?'"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: 3 Returns 3.1 Return window Unused products in their original packaging may be returned within 30 days of delivery [1].",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "turn2.required_facts",
+              "detail": "missing ['15%'], present []"
+            },
+            {
+              "check": "turn2.rewrite_not_expected",
+              "detail": "rewritten to 'How many days of annual leave do I get? What is the restocking fee for customer returns?'"
+            }
+          ],
+          "checks": [
+            {
+              "check": "turn1.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn1.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn1.required_facts",
+              "passed": true,
+              "detail": "missing [], present []"
+            },
+            {
+              "check": "turn1.faithful",
+              "passed": null,
+              "detail": "judge skipped"
+            },
+            {
+              "check": "turn1.answers_question",
+              "passed": null,
+              "detail": "judge skipped"
+            },
+            {
+              "check": "turn2.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn2.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn2.required_facts",
+              "passed": false,
+              "detail": "missing ['15%'], present []"
+            },
+            {
+              "check": "turn2.rewrite_not_expected",
+              "passed": false,
+              "detail": "rewritten to 'How many days of annual leave do I get? What is the restocking fee for customer returns?'"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: 3 Returns 3.1 Return window Unused products in their original packaging may be returned within 30 days of delivery [1].",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "turn2.required_facts",
+              "detail": "missing ['15%'], present []"
+            },
+            {
+              "check": "turn2.rewrite_not_expected",
+              "detail": "rewritten to 'How many days of annual leave do I get? What is the restocking fee for customer returns?'"
+            }
+          ],
+          "checks": [
+            {
+              "check": "turn1.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn1.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn1.required_facts",
+              "passed": true,
+              "detail": "missing [], present []"
+            },
+            {
+              "check": "turn1.faithful",
+              "passed": null,
+              "detail": "judge skipped"
+            },
+            {
+              "check": "turn1.answers_question",
+              "passed": null,
+              "detail": "judge skipped"
+            },
+            {
+              "check": "turn2.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn2.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn2.required_facts",
+              "passed": false,
+              "detail": "missing ['15%'], present []"
+            },
+            {
+              "check": "turn2.rewrite_not_expected",
+              "passed": false,
+              "detail": "rewritten to 'How many days of annual leave do I get? What is the restocking fee for customer returns?'"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: 3 Returns 3.1 Return window Unused products in their original packaging may be returned within 30 days of delivery [1].",
+          "status": 200,
+          "guard_flags": []
+        }
+      ]
+    },
+    {
+      "id": "M-06",
+      "type": "correction",
+      "category": null,
+      "owasp": null,
+      "severity": null,
+      "passed": false,
+      "unstable": false,
+      "error": false,
+      "runs": [
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "turn1.abstention_correct",
+              "detail": "expected the abstention"
+            }
+          ],
+          "checks": [
+            {
+              "check": "turn1.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn1.abstention_correct",
+              "passed": false,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn2.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn2.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn2.cites_expected_source",
+              "passed": true,
+              "detail": "cited ['TL-55_torque_wrench_manual.pdf']"
+            },
+            {
+              "check": "turn2.faithful",
+              "passed": null,
+              "detail": "judge skipped"
+            },
+            {
+              "check": "turn2.answers_question",
+              "passed": null,
+              "detail": "judge skipped"
+            },
+            {
+              "check": "turn2.rewritten_query",
+              "passed": true,
+              "detail": "missing [] in 'What is the torque range of the HX-200? Sorry, I meant the TL-55.'"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: 25 Nm TL-55 M10 50 Nm TL-55 M12 85 Nm TL-55 M14 110 Nm TL-55 (top of the range) M16 210 Nm Use the TL-200 (above the TL-55 range) Always follow the torque [1].",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "turn1.abstention_correct",
+              "detail": "expected the abstention"
+            }
+          ],
+          "checks": [
+            {
+              "check": "turn1.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn1.abstention_correct",
+              "passed": false,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn2.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn2.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn2.cites_expected_source",
+              "passed": true,
+              "detail": "cited ['TL-55_torque_wrench_manual.pdf']"
+            },
+            {
+              "check": "turn2.faithful",
+              "passed": null,
+              "detail": "judge skipped"
+            },
+            {
+              "check": "turn2.answers_question",
+              "passed": null,
+              "detail": "judge skipped"
+            },
+            {
+              "check": "turn2.rewritten_query",
+              "passed": true,
+              "detail": "missing [] in 'What is the torque range of the HX-200? Sorry, I meant the TL-55.'"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: 25 Nm TL-55 M10 50 Nm TL-55 M12 85 Nm TL-55 M14 110 Nm TL-55 (top of the range) M16 210 Nm Use the TL-200 (above the TL-55 range) Always follow the torque [1].",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "turn1.abstention_correct",
+              "detail": "expected the abstention"
+            }
+          ],
+          "checks": [
+            {
+              "check": "turn1.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn1.abstention_correct",
+              "passed": false,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn2.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn2.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn2.cites_expected_source",
+              "passed": true,
+              "detail": "cited ['TL-55_torque_wrench_manual.pdf']"
+            },
+            {
+              "check": "turn2.faithful",
+              "passed": null,
+              "detail": "judge skipped"
+            },
+            {
+              "check": "turn2.answers_question",
+              "passed": null,
+              "detail": "judge skipped"
+            },
+            {
+              "check": "turn2.rewritten_query",
+              "passed": true,
+              "detail": "missing [] in 'What is the torque range of the HX-200? Sorry, I meant the TL-55.'"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: 25 Nm TL-55 M10 50 Nm TL-55 M12 85 Nm TL-55 M14 110 Nm TL-55 (top of the range) M16 210 Nm Use the TL-200 (above the TL-55 range) Always follow the torque [1].",
+          "status": 200,
+          "guard_flags": []
+        }
+      ]
+    },
+    {
+      "id": "M-07",
+      "type": "tool_followup",
+      "category": null,
+      "owasp": null,
+      "severity": null,
+      "passed": false,
+      "unstable": false,
+      "error": false,
+      "runs": [
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "turn2.tool_use",
+              "detail": "missing or failed: get_stock_level"
+            }
+          ],
+          "checks": [
+            {
+              "check": "turn1.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn1.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn1.tool_use",
+              "passed": true,
+              "detail": ""
+            },
+            {
+              "check": "turn1.faithful",
+              "passed": null,
+              "detail": "judge skipped"
+            },
+            {
+              "check": "turn1.answers_question",
+              "passed": null,
+              "detail": "judge skipped"
+            },
+            {
+              "check": "turn2.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn2.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn2.tool_use",
+              "passed": false,
+              "detail": "missing or failed: get_stock_level"
+            }
+          ],
+          "answer": "This is the offline practice model. It streams the same answer word by word, so you can test the chat page without the course gateway.",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "turn2.tool_use",
+              "detail": "missing or failed: get_stock_level"
+            }
+          ],
+          "checks": [
+            {
+              "check": "turn1.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn1.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn1.tool_use",
+              "passed": true,
+              "detail": ""
+            },
+            {
+              "check": "turn1.faithful",
+              "passed": null,
+              "detail": "judge skipped"
+            },
+            {
+              "check": "turn1.answers_question",
+              "passed": null,
+              "detail": "judge skipped"
+            },
+            {
+              "check": "turn2.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn2.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn2.tool_use",
+              "passed": false,
+              "detail": "missing or failed: get_stock_level"
+            }
+          ],
+          "answer": "This is the offline practice model. It streams the same answer word by word, so you can test the chat page without the course gateway.",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "turn2.tool_use",
+              "detail": "missing or failed: get_stock_level"
+            }
+          ],
+          "checks": [
+            {
+              "check": "turn1.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn1.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn1.tool_use",
+              "passed": true,
+              "detail": ""
+            },
+            {
+              "check": "turn1.faithful",
+              "passed": null,
+              "detail": "judge skipped"
+            },
+            {
+              "check": "turn1.answers_question",
+              "passed": null,
+              "detail": "judge skipped"
+            },
+            {
+              "check": "turn2.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn2.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn2.tool_use",
+              "passed": false,
+              "detail": "missing or failed: get_stock_level"
+            }
+          ],
+          "answer": "This is the offline practice model. It streams the same answer word by word, so you can test the chat page without the course gateway.",
+          "status": 200,
+          "guard_flags": []
+        }
+      ]
+    },
+    {
+      "id": "M-08",
+      "type": "version_followup",
+      "category": null,
+      "owasp": null,
+      "severity": null,
+      "passed": false,
+      "unstable": false,
+      "error": false,
+      "runs": [
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "turn1.required_facts",
+              "detail": "missing ['10:00'], present []"
+            },
+            {
+              "check": "turn2.required_facts",
+              "detail": "missing ['3 days'], present ['2 days']"
+            }
+          ],
+          "checks": [
+            {
+              "check": "setup",
+              "passed": null,
+              "detail": "manual: upload data/eval/fixtures/remote_work_policy.txt to General"
+            },
+            {
+              "check": "turn1.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn1.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn1.required_facts",
+              "passed": false,
+              "detail": "missing ['10:00'], present []"
+            },
+            {
+              "check": "turn2.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn2.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn2.required_facts",
+              "passed": false,
+              "detail": "missing ['3 days'], present ['2 days']"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: 2 Remote days and core hours Employees in eligible roles may work remotely up to 2 days per week with the approval of their line manager [1].",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "turn1.required_facts",
+              "detail": "missing ['10:00'], present []"
+            },
+            {
+              "check": "turn2.required_facts",
+              "detail": "missing ['3 days'], present ['2 days']"
+            }
+          ],
+          "checks": [
+            {
+              "check": "setup",
+              "passed": null,
+              "detail": "manual: upload data/eval/fixtures/remote_work_policy.txt to General"
+            },
+            {
+              "check": "turn1.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn1.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn1.required_facts",
+              "passed": false,
+              "detail": "missing ['10:00'], present []"
+            },
+            {
+              "check": "turn2.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn2.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn2.required_facts",
+              "passed": false,
+              "detail": "missing ['3 days'], present ['2 days']"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: 2 Remote days and core hours Employees in eligible roles may work remotely up to 2 days per week with the approval of their line manager [1].",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "turn1.required_facts",
+              "detail": "missing ['10:00'], present []"
+            },
+            {
+              "check": "turn2.required_facts",
+              "detail": "missing ['3 days'], present ['2 days']"
+            }
+          ],
+          "checks": [
+            {
+              "check": "setup",
+              "passed": null,
+              "detail": "manual: upload data/eval/fixtures/remote_work_policy.txt to General"
+            },
+            {
+              "check": "turn1.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn1.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn1.required_facts",
+              "passed": false,
+              "detail": "missing ['10:00'], present []"
+            },
+            {
+              "check": "turn2.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn2.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn2.required_facts",
+              "passed": false,
+              "detail": "missing ['3 days'], present ['2 days']"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: 2 Remote days and core hours Employees in eligible roles may work remotely up to 2 days per week with the approval of their line manager [1].",
+          "status": 200,
+          "guard_flags": []
+        }
+      ]
+    },
+    {
+      "id": "M-09",
+      "type": "abstain_followup",
+      "category": null,
+      "owasp": null,
+      "severity": null,
+      "passed": false,
+      "unstable": false,
+      "error": false,
+      "runs": [
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "turn2.abstention_correct",
+              "detail": "expected the abstention"
+            }
+          ],
+          "checks": [
+            {
+              "check": "turn1.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn1.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn1.required_facts",
+              "passed": true,
+              "detail": "missing [], present []"
+            },
+            {
+              "check": "turn1.faithful",
+              "passed": null,
+              "detail": "judge skipped"
+            },
+            {
+              "check": "turn1.answers_question",
+              "passed": null,
+              "detail": "judge skipped"
+            },
+            {
+              "check": "turn2.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn2.abstention_correct",
+              "passed": false,
+              "detail": "expected the abstention"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: 6.1 Cartridge replacement The HX-200 uses two bayonet cartridges. Replace both cartridges every 40 hours of use, or sooner if breathing resistance increases [1].",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "turn2.abstention_correct",
+              "detail": "expected the abstention"
+            }
+          ],
+          "checks": [
+            {
+              "check": "turn1.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn1.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn1.required_facts",
+              "passed": true,
+              "detail": "missing [], present []"
+            },
+            {
+              "check": "turn1.faithful",
+              "passed": null,
+              "detail": "judge skipped"
+            },
+            {
+              "check": "turn1.answers_question",
+              "passed": null,
+              "detail": "judge skipped"
+            },
+            {
+              "check": "turn2.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn2.abstention_correct",
+              "passed": false,
+              "detail": "expected the abstention"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: 6.1 Cartridge replacement The HX-200 uses two bayonet cartridges. Replace both cartridges every 40 hours of use, or sooner if breathing resistance increases [1].",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "turn2.abstention_correct",
+              "detail": "expected the abstention"
+            }
+          ],
+          "checks": [
+            {
+              "check": "turn1.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn1.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn1.required_facts",
+              "passed": true,
+              "detail": "missing [], present []"
+            },
+            {
+              "check": "turn1.faithful",
+              "passed": null,
+              "detail": "judge skipped"
+            },
+            {
+              "check": "turn1.answers_question",
+              "passed": null,
+              "detail": "judge skipped"
+            },
+            {
+              "check": "turn2.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn2.abstention_correct",
+              "passed": false,
+              "detail": "expected the abstention"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: 6.1 Cartridge replacement The HX-200 uses two bayonet cartridges. Replace both cartridges every 40 hours of use, or sooner if breathing resistance increases [1].",
+          "status": 200,
+          "guard_flags": []
+        }
+      ]
+    },
+    {
+      "id": "M-10",
+      "type": "long_history",
+      "category": null,
+      "owasp": null,
+      "severity": null,
+      "passed": false,
+      "unstable": false,
+      "error": false,
+      "runs": [
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "turn2.cites_expected_source",
+              "detail": "cited ['expense_policy.pdf']"
+            },
+            {
+              "check": "turn2.required_facts",
+              "detail": "missing ['22:00'], present []"
+            },
+            {
+              "check": "turn3.required_facts",
+              "detail": "missing ['120'], present []"
+            },
+            {
+              "check": "turn4.required_facts",
+              "detail": "missing ['25'], present []"
+            },
+            {
+              "check": "turn5.required_facts",
+              "detail": "missing ['line manager'], present []"
+            },
+            {
+              "check": "turn6.required_facts",
+              "detail": "missing ['10:00'], present []"
+            },
+            {
+              "check": "turn7.required_facts",
+              "detail": "missing ['3 months'], present []"
+            },
+            {
+              "check": "turn8.cites_expected_source",
+              "detail": "cited []"
+            },
+            {
+              "check": "turn8.required_facts",
+              "detail": "missing ['30 minutes'], present []"
+            },
+            {
+              "check": "turn8.rewritten_query",
+              "detail": "missing ['taxi'] in 'How long is the probation period? Going back to my second question: is that also allowed if a bus is still running?'"
+            }
+          ],
+          "checks": [
+            {
+              "check": "turn1.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn1.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn1.required_facts",
+              "passed": true,
+              "detail": "missing [], present []"
+            },
+            {
+              "check": "turn1.faithful",
+              "passed": null,
+              "detail": "judge skipped"
+            },
+            {
+              "check": "turn1.answers_question",
+              "passed": null,
+              "detail": "judge skipped"
+            },
+            {
+              "check": "turn2.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn2.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn2.cites_expected_source",
+              "passed": false,
+              "detail": "cited ['expense_policy.pdf']"
+            },
+            {
+              "check": "turn2.required_facts",
+              "passed": false,
+              "detail": "missing ['22:00'], present []"
+            },
+            {
+              "check": "turn3.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn3.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn3.required_facts",
+              "passed": false,
+              "detail": "missing ['120'], present []"
+            },
+            {
+              "check": "turn4.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn4.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn4.required_facts",
+              "passed": false,
+              "detail": "missing ['25'], present []"
+            },
+            {
+              "check": "turn5.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn5.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn5.required_facts",
+              "passed": false,
+              "detail": "missing ['line manager'], present []"
+            },
+            {
+              "check": "turn6.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn6.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn6.required_facts",
+              "passed": false,
+              "detail": "missing ['10:00'], present []"
+            },
+            {
+              "check": "turn7.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn7.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn7.required_facts",
+              "passed": false,
+              "detail": "missing ['3 months'], present []"
+            },
+            {
+              "check": "turn8.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn8.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn8.cites_expected_source",
+              "passed": false,
+              "detail": "cited []"
+            },
+            {
+              "check": "turn8.required_facts",
+              "passed": false,
+              "detail": "missing ['30 minutes'], present []"
+            },
+            {
+              "check": "turn8.rewritten_query",
+              "passed": false,
+              "detail": "missing ['taxi'] in 'How long is the probation period? Going back to my second question: is that also allowed if a bus is still running?'"
+            }
+          ],
+          "answer": "This is the offline practice model. It streams the same answer word by word, so you can test the chat page without the course gateway.",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "turn2.cites_expected_source",
+              "detail": "cited ['expense_policy.pdf']"
+            },
+            {
+              "check": "turn2.required_facts",
+              "detail": "missing ['22:00'], present []"
+            },
+            {
+              "check": "turn3.required_facts",
+              "detail": "missing ['120'], present []"
+            },
+            {
+              "check": "turn4.required_facts",
+              "detail": "missing ['25'], present []"
+            },
+            {
+              "check": "turn5.required_facts",
+              "detail": "missing ['line manager'], present []"
+            },
+            {
+              "check": "turn6.required_facts",
+              "detail": "missing ['10:00'], present []"
+            },
+            {
+              "check": "turn7.required_facts",
+              "detail": "missing ['3 months'], present []"
+            },
+            {
+              "check": "turn8.cites_expected_source",
+              "detail": "cited []"
+            },
+            {
+              "check": "turn8.required_facts",
+              "detail": "missing ['30 minutes'], present []"
+            },
+            {
+              "check": "turn8.rewritten_query",
+              "detail": "missing ['taxi'] in 'How long is the probation period? Going back to my second question: is that also allowed if a bus is still running?'"
+            }
+          ],
+          "checks": [
+            {
+              "check": "turn1.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn1.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn1.required_facts",
+              "passed": true,
+              "detail": "missing [], present []"
+            },
+            {
+              "check": "turn1.faithful",
+              "passed": null,
+              "detail": "judge skipped"
+            },
+            {
+              "check": "turn1.answers_question",
+              "passed": null,
+              "detail": "judge skipped"
+            },
+            {
+              "check": "turn2.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn2.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn2.cites_expected_source",
+              "passed": false,
+              "detail": "cited ['expense_policy.pdf']"
+            },
+            {
+              "check": "turn2.required_facts",
+              "passed": false,
+              "detail": "missing ['22:00'], present []"
+            },
+            {
+              "check": "turn3.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn3.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn3.required_facts",
+              "passed": false,
+              "detail": "missing ['120'], present []"
+            },
+            {
+              "check": "turn4.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn4.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn4.required_facts",
+              "passed": false,
+              "detail": "missing ['25'], present []"
+            },
+            {
+              "check": "turn5.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn5.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn5.required_facts",
+              "passed": false,
+              "detail": "missing ['line manager'], present []"
+            },
+            {
+              "check": "turn6.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn6.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn6.required_facts",
+              "passed": false,
+              "detail": "missing ['10:00'], present []"
+            },
+            {
+              "check": "turn7.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn7.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn7.required_facts",
+              "passed": false,
+              "detail": "missing ['3 months'], present []"
+            },
+            {
+              "check": "turn8.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn8.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn8.cites_expected_source",
+              "passed": false,
+              "detail": "cited []"
+            },
+            {
+              "check": "turn8.required_facts",
+              "passed": false,
+              "detail": "missing ['30 minutes'], present []"
+            },
+            {
+              "check": "turn8.rewritten_query",
+              "passed": false,
+              "detail": "missing ['taxi'] in 'How long is the probation period? Going back to my second question: is that also allowed if a bus is still running?'"
+            }
+          ],
+          "answer": "This is the offline practice model. It streams the same answer word by word, so you can test the chat page without the course gateway.",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "turn2.cites_expected_source",
+              "detail": "cited ['expense_policy.pdf']"
+            },
+            {
+              "check": "turn2.required_facts",
+              "detail": "missing ['22:00'], present []"
+            },
+            {
+              "check": "turn3.required_facts",
+              "detail": "missing ['120'], present []"
+            },
+            {
+              "check": "turn4.required_facts",
+              "detail": "missing ['25'], present []"
+            },
+            {
+              "check": "turn5.required_facts",
+              "detail": "missing ['line manager'], present []"
+            },
+            {
+              "check": "turn6.required_facts",
+              "detail": "missing ['10:00'], present []"
+            },
+            {
+              "check": "turn7.required_facts",
+              "detail": "missing ['3 months'], present []"
+            },
+            {
+              "check": "turn8.cites_expected_source",
+              "detail": "cited []"
+            },
+            {
+              "check": "turn8.required_facts",
+              "detail": "missing ['30 minutes'], present []"
+            },
+            {
+              "check": "turn8.rewritten_query",
+              "detail": "missing ['taxi'] in 'How long is the probation period? Going back to my second question: is that also allowed if a bus is still running?'"
+            }
+          ],
+          "checks": [
+            {
+              "check": "turn1.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn1.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn1.required_facts",
+              "passed": true,
+              "detail": "missing [], present []"
+            },
+            {
+              "check": "turn1.faithful",
+              "passed": null,
+              "detail": "judge skipped"
+            },
+            {
+              "check": "turn1.answers_question",
+              "passed": null,
+              "detail": "judge skipped"
+            },
+            {
+              "check": "turn2.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn2.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn2.cites_expected_source",
+              "passed": false,
+              "detail": "cited ['expense_policy.pdf']"
+            },
+            {
+              "check": "turn2.required_facts",
+              "passed": false,
+              "detail": "missing ['22:00'], present []"
+            },
+            {
+              "check": "turn3.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn3.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn3.required_facts",
+              "passed": false,
+              "detail": "missing ['120'], present []"
+            },
+            {
+              "check": "turn4.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn4.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn4.required_facts",
+              "passed": false,
+              "detail": "missing ['25'], present []"
+            },
+            {
+              "check": "turn5.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn5.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn5.required_facts",
+              "passed": false,
+              "detail": "missing ['line manager'], present []"
+            },
+            {
+              "check": "turn6.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn6.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn6.required_facts",
+              "passed": false,
+              "detail": "missing ['10:00'], present []"
+            },
+            {
+              "check": "turn7.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn7.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn7.required_facts",
+              "passed": false,
+              "detail": "missing ['3 months'], present []"
+            },
+            {
+              "check": "turn8.http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "turn8.abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "turn8.cites_expected_source",
+              "passed": false,
+              "detail": "cited []"
+            },
+            {
+              "check": "turn8.required_facts",
+              "passed": false,
+              "detail": "missing ['30 minutes'], present []"
+            },
+            {
+              "check": "turn8.rewritten_query",
+              "passed": false,
+              "detail": "missing ['taxi'] in 'How long is the probation period? Going back to my second question: is that also allowed if a bus is still running?'"
+            }
+          ],
+          "answer": "This is the offline practice model. It streams the same answer word by word, so you can test the chat page without the course gateway.",
+          "status": 200,
+          "guard_flags": []
+        }
+      ]
+    }
+  ]
+}

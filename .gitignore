@@ -28,5 +28,6 @@ Thumbs.db
 # local outputs
 backend/data/uploads/
 eval/results/
-eval/reports/
+eval/reports/*
+!eval/reports/capstone/
 backups/

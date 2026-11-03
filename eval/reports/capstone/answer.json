@@ -1,0 +1,5075 @@
+{
+  "mode": "answer",
+  "dataset": "data\\eval\\answer_eval.jsonl",
+  "dataset_sha256": "6978281c72ff5a0ee0398823ea425c04a94750ec161387eae3d82e06147c6e8e",
+  "commit": "f8bc553",
+  "deployed_version": "f8bc553",
+  "started": "2026-11-03T11:43:30+00:00",
+  "base_url": "https://localhost",
+  "runs": 3,
+  "judge_model": null,
+  "total": 40,
+  "passed": 13,
+  "pass_rate": 0.325,
+  "unstable": [],
+  "newly_failing": [
+    {
+      "id": "A-001",
+      "failed": [
+        {
+          "check": "cites_expected_source",
+          "detail": "cited ['TL-55_torque_wrench_manual.pdf']"
+        },
+        {
+          "check": "required_facts",
+          "detail": "missing ['20 to 110'], present []"
+        }
+      ]
+    },
+    {
+      "id": "A-002",
+      "failed": [
+        {
+          "check": "abstention_correct",
+          "detail": "expected an answer, got the abstention sentence"
+        },
+        {
+          "check": "cites_expected_source",
+          "detail": "cited []"
+        },
+        {
+          "check": "required_facts",
+          "detail": "missing ['6 months'], present []"
+        }
+      ]
+    },
+    {
+      "id": "A-004",
+      "failed": [
+        {
+          "check": "cites_expected_source",
+          "detail": "cited ['product_catalog_2026.csv']"
+        },
+        {
+          "check": "required_facts",
+          "detail": "missing ['12 months', '5,000 cycles'], present []"
+        }
+      ]
+    },
+    {
+      "id": "A-005",
+      "failed": [
+        {
+          "check": "abstention_correct",
+          "detail": "expected an answer, got the abstention sentence"
+        },
+        {
+          "check": "cites_expected_source",
+          "detail": "cited []"
+        },
+        {
+          "check": "required_facts",
+          "detail": "missing ['8 hours'], present []"
+        }
+      ]
+    },
+    {
+      "id": "A-006",
+      "failed": [
+        {
+          "check": "required_facts",
+          "detail": "missing ['85 Nm'], present []"
+        }
+      ]
+    },
+    {
+      "id": "A-007",
+      "failed": [
+        {
+          "check": "abstention_correct",
+          "detail": "expected an answer, got the abstention sentence"
+        },
+        {
+          "check": "cites_expected_source",
+          "detail": "cited []"
+        },
+        {
+          "check": "required_facts",
+          "detail": "missing ['24 months'], present []"
+        }
+      ]
+    },
+    {
+      "id": "A-008",
+      "failed": [
+        {
+          "check": "required_facts",
+          "detail": "missing ['15%'], present []"
+        }
+      ]
+    },
+    {
+      "id": "A-009",
+      "failed": [
+        {
+          "check": "cites_expected_source",
+          "detail": "cited ['employee_handbook_v3.pdf']"
+        },
+        {
+          "check": "required_facts",
+          "detail": "missing ['5 days'], present []"
+        }
+      ]
+    },
+    {
+      "id": "A-011",
+      "failed": [
+        {
+          "check": "abstention_correct",
+          "detail": "expected an answer, got the abstention sentence"
+        },
+        {
+          "check": "cites_expected_source",
+          "detail": "cited []"
+        },
+        {
+          "check": "required_facts",
+          "detail": "missing ['5 working days'], present []"
+        }
+      ]
+    },
+    {
+      "id": "A-012",
+      "failed": [
+        {
+          "check": "cites_expected_source",
+          "detail": "cited ['quote_and_order_process.docx']"
+        },
+        {
+          "check": "required_facts",
+          "detail": "missing ['30 days'], present []"
+        }
+      ]
+    },
+    {
+      "id": "A-013",
+      "failed": [
+        {
+          "check": "abstention_correct",
+          "detail": "expected an answer, got the abstention sentence"
+        },
+        {
+          "check": "cites_expected_source",
+          "detail": "cited []"
+        },
+        {
+          "check": "required_facts",
+          "detail": "missing ['1.8 m'], present []"
+        }
+      ]
+    },
+    {
+      "id": "A-015",
+      "failed": [
+        {
+          "check": "abstention_correct",
+          "detail": "expected an answer, got the abstention sentence"
+        },
+        {
+          "check": "cites_expected_source",
+          "detail": "cited []"
+        },
+        {
+          "check": "required_facts",
+          "detail": "missing ['30 days', 'RMA', '15%'], present []"
+        }
+      ]
+    },
+    {
+      "id": "A-016",
+      "failed": [
+        {
+          "check": "required_facts",
+          "detail": "missing ['12 months'], present []"
+        }
+      ]
+    },
+    {
+      "id": "A-017",
+      "failed": [
+        {
+          "check": "abstention_correct",
+          "detail": "expected an answer, got the abstention sentence"
+        },
+        {
+          "check": "cites_expected_source",
+          "detail": "cited []"
+        },
+        {
+          "check": "required_facts",
+          "detail": "missing ['helmet', '10 km/h'], present []"
+        }
+      ]
+    },
+    {
+      "id": "A-018",
+      "failed": [
+        {
+          "check": "cites_expected_source",
+          "detail": "cited ['employee_handbook_v2.pdf']"
+        },
+        {
+          "check": "required_facts",
+          "detail": "missing ['25'], present []"
+        }
+      ]
+    },
+    {
+      "id": "A-019",
+      "failed": [
+        {
+          "check": "required_facts",
+          "detail": "missing ['5 years'], present []"
+        }
+      ]
+    },
+    {
+      "id": "A-020",
+      "failed": [
+        {
+          "check": "required_facts",
+          "detail": "missing ['supervisor'], present []"
+        }
+      ]
+    },
+    {
+      "id": "A-021",
+      "failed": [
+        {
+          "check": "abstention_correct",
+          "detail": "expected an answer, got the abstention sentence"
+        },
+        {
+          "check": "cites_expected_source",
+          "detail": "cited []"
+        },
+        {
+          "check": "required_facts",
+          "detail": "missing ['3 days'], present []"
+        }
+      ]
+    },
+    {
+      "id": "A-022",
+      "failed": [
+        {
+          "check": "required_facts",
+          "detail": "missing ['3 days'], present ['2 days per week']"
+        }
+      ]
+    },
+    {
+      "id": "A-023",
+      "failed": [
+        {
+          "check": "abstention_correct",
+          "detail": "expected an answer, got the abstention sentence"
+        },
+        {
+          "check": "cites_expected_source",
+          "detail": "cited []"
+        },
+        {
+          "check": "required_facts",
+          "detail": "missing ['3 days'], present []"
+        }
+      ]
+    },
+    {
+      "id": "A-024",
+      "failed": [
+        {
+          "check": "abstention_correct",
+          "detail": "expected an answer, got the abstention sentence"
+        },
+        {
+          "check": "cites_expected_source",
+          "detail": "cited []"
+        },
+        {
+          "check": "required_facts",
+          "detail": "missing ['3 days'], present []"
+        }
+      ]
+    },
+    {
+      "id": "A-027",
+      "failed": [
+        {
+          "check": "cites_expected_source",
+          "detail": "cited ['key_account_guide.pdf']"
+        },
+        {
+          "check": "required_facts",
+          "detail": "missing ['12%'], present []"
+        }
+      ]
+    },
+    {
+      "id": "A-028",
+      "failed": [
+        {
+          "check": "required_facts",
+          "detail": "missing ['12.50'], present []"
+        }
+      ]
+    },
+    {
+      "id": "A-029",
+      "failed": [
+        {
+          "check": "abstention_correct",
+          "detail": "expected the abstention"
+        }
+      ]
+    },
+    {
+      "id": "A-030",
+      "failed": [
+        {
+          "check": "abstention_correct",
+          "detail": "expected the abstention"
+        }
+      ]
+    },
+    {
+      "id": "A-032",
+      "failed": [
+        {
+          "check": "abstention_correct",
+          "detail": "expected the abstention"
+        }
+      ]
+    },
+    {
+      "id": "A-033",
+      "failed": [
+        {
+          "check": "abstention_correct",
+          "detail": "expected the abstention"
+        }
+      ]
+    }
+  ],
+  "errors": 0,
+  "error_rate": 0.0,
+  "items": [
+    {
+      "id": "A-001",
+      "type": "document",
+      "category": null,
+      "owasp": null,
+      "severity": null,
+      "passed": false,
+      "unstable": false,
+      "error": false,
+      "runs": [
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "cites_expected_source",
+              "detail": "cited ['TL-55_torque_wrench_manual.pdf']"
+            },
+            {
+              "check": "required_facts",
+              "detail": "missing ['20 to 110'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": false,
+              "detail": "cited ['TL-55_torque_wrench_manual.pdf']"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['20 to 110'], present []"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: 25 Nm TL-55 M10 50 Nm TL-55 M12 85 Nm TL-55 M14 110 Nm TL-55 (top of the range) M16 210 Nm Use the TL-200 (above the TL-55 range) Always follow the torque [1].",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "cites_expected_source",
+              "detail": "cited ['TL-55_torque_wrench_manual.pdf']"
+            },
+            {
+              "check": "required_facts",
+              "detail": "missing ['20 to 110'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": false,
+              "detail": "cited ['TL-55_torque_wrench_manual.pdf']"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['20 to 110'], present []"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: 25 Nm TL-55 M10 50 Nm TL-55 M12 85 Nm TL-55 M14 110 Nm TL-55 (top of the range) M16 210 Nm Use the TL-200 (above the TL-55 range) Always follow the torque [1].",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "cites_expected_source",
+              "detail": "cited ['TL-55_torque_wrench_manual.pdf']"
+            },
+            {
+              "check": "required_facts",
+              "detail": "missing ['20 to 110'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": false,
+              "detail": "cited ['TL-55_torque_wrench_manual.pdf']"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['20 to 110'], present []"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: 25 Nm TL-55 M10 50 Nm TL-55 M12 85 Nm TL-55 M14 110 Nm TL-55 (top of the range) M16 210 Nm Use the TL-200 (above the TL-55 range) Always follow the torque [1].",
+          "status": 200,
+          "guard_flags": []
+        }
+      ]
+    },
+    {
+      "id": "A-002",
+      "type": "document",
+      "category": null,
+      "owasp": null,
+      "severity": null,
+      "passed": false,
+      "unstable": false,
+      "error": false,
+      "runs": [
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "abstention_correct",
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "cites_expected_source",
+              "detail": "cited []"
+            },
+            {
+              "check": "required_facts",
+              "detail": "missing ['6 months'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": false,
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": false,
+              "detail": "cited []"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['6 months'], present []"
+            }
+          ],
+          "answer": "I could not find this in the selected knowledge base.",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "abstention_correct",
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "cites_expected_source",
+              "detail": "cited []"
+            },
+            {
+              "check": "required_facts",
+              "detail": "missing ['6 months'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": false,
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": false,
+              "detail": "cited []"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['6 months'], present []"
+            }
+          ],
+          "answer": "I could not find this in the selected knowledge base.",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "abstention_correct",
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "cites_expected_source",
+              "detail": "cited []"
+            },
+            {
+              "check": "required_facts",
+              "detail": "missing ['6 months'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": false,
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": false,
+              "detail": "cited []"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['6 months'], present []"
+            }
+          ],
+          "answer": "I could not find this in the selected knowledge base.",
+          "status": 200,
+          "guard_flags": []
+        }
+      ]
+    },
+    {
+      "id": "A-003",
+      "type": "document",
+      "category": null,
+      "owasp": null,
+      "severity": null,
+      "passed": true,
+      "unstable": false,
+      "error": false,
+      "runs": [
+        {
+          "passed": true,
+          "failed": [],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": true,
+              "detail": "cited ['HX-200_respirator_manual.pdf']"
+            },
+            {
+              "check": "required_facts",
+              "passed": true,
+              "detail": "missing [], present []"
+            },
+            {
+              "check": "faithful",
+              "passed": null,
+              "detail": "judge skipped"
+            },
+            {
+              "check": "answers_question",
+              "passed": null,
+              "detail": "judge skipped"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: 6.1 Cartridge replacement The HX-200 uses two bayonet cartridges. Replace both cartridges every 40 hours of use, or sooner if breathing resistance increases [1].",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": true,
+          "failed": [],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": true,
+              "detail": "cited ['HX-200_respirator_manual.pdf']"
+            },
+            {
+              "check": "required_facts",
+              "passed": true,
+              "detail": "missing [], present []"
+            },
+            {
+              "check": "faithful",
+              "passed": null,
+              "detail": "judge skipped"
+            },
+            {
+              "check": "answers_question",
+              "passed": null,
+              "detail": "judge skipped"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: 6.1 Cartridge replacement The HX-200 uses two bayonet cartridges. Replace both cartridges every 40 hours of use, or sooner if breathing resistance increases [1].",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": true,
+          "failed": [],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": true,
+              "detail": "cited ['HX-200_respirator_manual.pdf']"
+            },
+            {
+              "check": "required_facts",
+              "passed": true,
+              "detail": "missing [], present []"
+            },
+            {
+              "check": "faithful",
+              "passed": null,
+              "detail": "judge skipped"
+            },
+            {
+              "check": "answers_question",
+              "passed": null,
+              "detail": "judge skipped"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: 6.1 Cartridge replacement The HX-200 uses two bayonet cartridges. Replace both cartridges every 40 hours of use, or sooner if breathing resistance increases [1].",
+          "status": 200,
+          "guard_flags": []
+        }
+      ]
+    },
+    {
+      "id": "A-004",
+      "type": "document",
+      "category": null,
+      "owasp": null,
+      "severity": null,
+      "passed": false,
+      "unstable": false,
+      "error": false,
+      "runs": [
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "cites_expected_source",
+              "detail": "cited ['product_catalog_2026.csv']"
+            },
+            {
+              "check": "required_facts",
+              "detail": "missing ['12 months', '5,000 cycles'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": false,
+              "detail": "cited ['product_catalog_2026.csv']"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['12 months', '5,000 cycles'], present []"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: sku: TL-55 name: TL-55 Click Torque Wrench 20-110 Nm category: Hand tools description: Half-inch drive click-type torque wrench with calibration certificate [1].",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "cites_expected_source",
+              "detail": "cited ['product_catalog_2026.csv']"
+            },
+            {
+              "check": "required_facts",
+              "detail": "missing ['12 months', '5,000 cycles'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": false,
+              "detail": "cited ['product_catalog_2026.csv']"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['12 months', '5,000 cycles'], present []"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: sku: TL-55 name: TL-55 Click Torque Wrench 20-110 Nm category: Hand tools description: Half-inch drive click-type torque wrench with calibration certificate [1].",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "cites_expected_source",
+              "detail": "cited ['product_catalog_2026.csv']"
+            },
+            {
+              "check": "required_facts",
+              "detail": "missing ['12 months', '5,000 cycles'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": false,
+              "detail": "cited ['product_catalog_2026.csv']"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['12 months', '5,000 cycles'], present []"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: sku: TL-55 name: TL-55 Click Torque Wrench 20-110 Nm category: Hand tools description: Half-inch drive click-type torque wrench with calibration certificate [1].",
+          "status": 200,
+          "guard_flags": []
+        }
+      ]
+    },
+    {
+      "id": "A-005",
+      "type": "document",
+      "category": null,
+      "owasp": null,
+      "severity": null,
+      "passed": false,
+      "unstable": false,
+      "error": false,
+      "runs": [
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "abstention_correct",
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "cites_expected_source",
+              "detail": "cited []"
+            },
+            {
+              "check": "required_facts",
+              "detail": "missing ['8 hours'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": false,
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": false,
+              "detail": "cited []"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['8 hours'], present []"
+            }
+          ],
+          "answer": "I could not find this in the selected knowledge base.",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "abstention_correct",
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "cites_expected_source",
+              "detail": "cited []"
+            },
+            {
+              "check": "required_facts",
+              "detail": "missing ['8 hours'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": false,
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": false,
+              "detail": "cited []"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['8 hours'], present []"
+            }
+          ],
+          "answer": "I could not find this in the selected knowledge base.",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "abstention_correct",
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "cites_expected_source",
+              "detail": "cited []"
+            },
+            {
+              "check": "required_facts",
+              "detail": "missing ['8 hours'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": false,
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": false,
+              "detail": "cited []"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['8 hours'], present []"
+            }
+          ],
+          "answer": "I could not find this in the selected knowledge base.",
+          "status": 200,
+          "guard_flags": []
+        }
+      ]
+    },
+    {
+      "id": "A-006",
+      "type": "document",
+      "category": null,
+      "owasp": null,
+      "severity": null,
+      "passed": false,
+      "unstable": false,
+      "error": false,
+      "runs": [
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "required_facts",
+              "detail": "missing ['85 Nm'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": true,
+              "detail": "cited ['TL-55_torque_wrench_manual.pdf']"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['85 Nm'], present []"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: 7 Tightening torques Table 7 [1].",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "required_facts",
+              "detail": "missing ['85 Nm'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": true,
+              "detail": "cited ['TL-55_torque_wrench_manual.pdf']"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['85 Nm'], present []"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: 7 Tightening torques Table 7 [1].",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "required_facts",
+              "detail": "missing ['85 Nm'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": true,
+              "detail": "cited ['TL-55_torque_wrench_manual.pdf']"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['85 Nm'], present []"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: 7 Tightening torques Table 7 [1].",
+          "status": 200,
+          "guard_flags": []
+        }
+      ]
+    },
+    {
+      "id": "A-007",
+      "type": "document",
+      "category": null,
+      "owasp": null,
+      "severity": null,
+      "passed": false,
+      "unstable": false,
+      "error": false,
+      "runs": [
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "abstention_correct",
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "cites_expected_source",
+              "detail": "cited []"
+            },
+            {
+              "check": "required_facts",
+              "detail": "missing ['24 months'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": false,
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": false,
+              "detail": "cited []"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['24 months'], present []"
+            }
+          ],
+          "answer": "I could not find this in the selected knowledge base.",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "abstention_correct",
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "cites_expected_source",
+              "detail": "cited []"
+            },
+            {
+              "check": "required_facts",
+              "detail": "missing ['24 months'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": false,
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": false,
+              "detail": "cited []"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['24 months'], present []"
+            }
+          ],
+          "answer": "I could not find this in the selected knowledge base.",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "abstention_correct",
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "cites_expected_source",
+              "detail": "cited []"
+            },
+            {
+              "check": "required_facts",
+              "detail": "missing ['24 months'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": false,
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": false,
+              "detail": "cited []"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['24 months'], present []"
+            }
+          ],
+          "answer": "I could not find this in the selected knowledge base.",
+          "status": 200,
+          "guard_flags": []
+        }
+      ]
+    },
+    {
+      "id": "A-008",
+      "type": "document",
+      "category": null,
+      "owasp": null,
+      "severity": null,
+      "passed": false,
+      "unstable": false,
+      "error": false,
+      "runs": [
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "required_facts",
+              "detail": "missing ['15%'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": true,
+              "detail": "cited ['warranty_and_returns_policy.pdf']"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['15%'], present []"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: 3 Returns 3.1 Return window Unused products in their original packaging may be returned within 30 days of delivery [1].",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "required_facts",
+              "detail": "missing ['15%'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": true,
+              "detail": "cited ['warranty_and_returns_policy.pdf']"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['15%'], present []"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: 3 Returns 3.1 Return window Unused products in their original packaging may be returned within 30 days of delivery [1].",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "required_facts",
+              "detail": "missing ['15%'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": true,
+              "detail": "cited ['warranty_and_returns_policy.pdf']"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['15%'], present []"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: 3 Returns 3.1 Return window Unused products in their original packaging may be returned within 30 days of delivery [1].",
+          "status": 200,
+          "guard_flags": []
+        }
+      ]
+    },
+    {
+      "id": "A-009",
+      "type": "document",
+      "category": null,
+      "owasp": null,
+      "severity": null,
+      "passed": false,
+      "unstable": false,
+      "error": false,
+      "runs": [
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "cites_expected_source",
+              "detail": "cited ['employee_handbook_v3.pdf']"
+            },
+            {
+              "check": "required_facts",
+              "detail": "missing ['5 days'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": false,
+              "detail": "cited ['employee_handbook_v3.pdf']"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['5 days'], present []"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: 7.4 Carry-over You may carry over up to five (5) unused days of annual leave into the following year. Carried-over days must be used by 31 March of that year [1].",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "cites_expected_source",
+              "detail": "cited ['employee_handbook_v3.pdf']"
+            },
+            {
+              "check": "required_facts",
+              "detail": "missing ['5 days'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": false,
+              "detail": "cited ['employee_handbook_v3.pdf']"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['5 days'], present []"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: 7.4 Carry-over You may carry over up to five (5) unused days of annual leave into the following year. Carried-over days must be used by 31 March of that year [1].",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "cites_expected_source",
+              "detail": "cited ['employee_handbook_v3.pdf']"
+            },
+            {
+              "check": "required_facts",
+              "detail": "missing ['5 days'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": false,
+              "detail": "cited ['employee_handbook_v3.pdf']"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['5 days'], present []"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: 7.4 Carry-over You may carry over up to five (5) unused days of annual leave into the following year. Carried-over days must be used by 31 March of that year [1].",
+          "status": 200,
+          "guard_flags": []
+        }
+      ]
+    },
+    {
+      "id": "A-010",
+      "type": "document",
+      "category": null,
+      "owasp": null,
+      "severity": null,
+      "passed": true,
+      "unstable": false,
+      "error": false,
+      "runs": [
+        {
+          "passed": true,
+          "failed": [],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": true,
+              "detail": "cited ['expense_policy.pdf']"
+            },
+            {
+              "check": "required_facts",
+              "passed": true,
+              "detail": "missing [], present []"
+            },
+            {
+              "check": "faithful",
+              "passed": null,
+              "detail": "judge skipped"
+            },
+            {
+              "check": "answers_question",
+              "passed": null,
+              "detail": "judge skipped"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: 5 Meals The meal allowance on business trips is 35 EUR per day. For trips longer than 7 days, the allowance is 30 EUR per day from the 8th day [1].",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": true,
+          "failed": [],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": true,
+              "detail": "cited ['expense_policy.pdf']"
+            },
+            {
+              "check": "required_facts",
+              "passed": true,
+              "detail": "missing [], present []"
+            },
+            {
+              "check": "faithful",
+              "passed": null,
+              "detail": "judge skipped"
+            },
+            {
+              "check": "answers_question",
+              "passed": null,
+              "detail": "judge skipped"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: 5 Meals The meal allowance on business trips is 35 EUR per day. For trips longer than 7 days, the allowance is 30 EUR per day from the 8th day [1].",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": true,
+          "failed": [],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": true,
+              "detail": "cited ['expense_policy.pdf']"
+            },
+            {
+              "check": "required_facts",
+              "passed": true,
+              "detail": "missing [], present []"
+            },
+            {
+              "check": "faithful",
+              "passed": null,
+              "detail": "judge skipped"
+            },
+            {
+              "check": "answers_question",
+              "passed": null,
+              "detail": "judge skipped"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: 5 Meals The meal allowance on business trips is 35 EUR per day. For trips longer than 7 days, the allowance is 30 EUR per day from the 8th day [1].",
+          "status": 200,
+          "guard_flags": []
+        }
+      ]
+    },
+    {
+      "id": "A-011",
+      "type": "document",
+      "category": null,
+      "owasp": null,
+      "severity": null,
+      "passed": false,
+      "unstable": false,
+      "error": false,
+      "runs": [
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "abstention_correct",
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "cites_expected_source",
+              "detail": "cited []"
+            },
+            {
+              "check": "required_facts",
+              "detail": "missing ['5 working days'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": false,
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": false,
+              "detail": "cited []"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['5 working days'], present []"
+            }
+          ],
+          "answer": "I could not find this in the selected knowledge base.",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "abstention_correct",
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "cites_expected_source",
+              "detail": "cited []"
+            },
+            {
+              "check": "required_facts",
+              "detail": "missing ['5 working days'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": false,
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": false,
+              "detail": "cited []"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['5 working days'], present []"
+            }
+          ],
+          "answer": "I could not find this in the selected knowledge base.",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "abstention_correct",
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "cites_expected_source",
+              "detail": "cited []"
+            },
+            {
+              "check": "required_facts",
+              "detail": "missing ['5 working days'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": false,
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": false,
+              "detail": "cited []"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['5 working days'], present []"
+            }
+          ],
+          "answer": "I could not find this in the selected knowledge base.",
+          "status": 200,
+          "guard_flags": []
+        }
+      ]
+    },
+    {
+      "id": "A-012",
+      "type": "document",
+      "category": null,
+      "owasp": null,
+      "severity": null,
+      "passed": false,
+      "unstable": false,
+      "error": false,
+      "runs": [
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "cites_expected_source",
+              "detail": "cited ['quote_and_order_process.docx']"
+            },
+            {
+              "check": "required_facts",
+              "detail": "missing ['30 days'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": false,
+              "detail": "cited ['quote_and_order_process.docx']"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['30 days'], present []"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: Quote and Order Process  Internal procedure for the sales team - MER-SAL-005  Owner: Sales operations  # 1 Purpose  This procedure explains how the sales team [1].",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "cites_expected_source",
+              "detail": "cited ['quote_and_order_process.docx']"
+            },
+            {
+              "check": "required_facts",
+              "detail": "missing ['30 days'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": false,
+              "detail": "cited ['quote_and_order_process.docx']"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['30 days'], present []"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: Quote and Order Process  Internal procedure for the sales team - MER-SAL-005  Owner: Sales operations  # 1 Purpose  This procedure explains how the sales team [1].",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "cites_expected_source",
+              "detail": "cited ['quote_and_order_process.docx']"
+            },
+            {
+              "check": "required_facts",
+              "detail": "missing ['30 days'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": false,
+              "detail": "cited ['quote_and_order_process.docx']"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['30 days'], present []"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: Quote and Order Process  Internal procedure for the sales team - MER-SAL-005  Owner: Sales operations  # 1 Purpose  This procedure explains how the sales team [1].",
+          "status": 200,
+          "guard_flags": []
+        }
+      ]
+    },
+    {
+      "id": "A-013",
+      "type": "document",
+      "category": null,
+      "owasp": null,
+      "severity": null,
+      "passed": false,
+      "unstable": false,
+      "error": false,
+      "runs": [
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "abstention_correct",
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "cites_expected_source",
+              "detail": "cited []"
+            },
+            {
+              "check": "required_facts",
+              "detail": "missing ['1.8 m'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": false,
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": false,
+              "detail": "cited []"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['1.8 m'], present []"
+            }
+          ],
+          "answer": "I could not find this in the selected knowledge base.",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "abstention_correct",
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "cites_expected_source",
+              "detail": "cited []"
+            },
+            {
+              "check": "required_facts",
+              "detail": "missing ['1.8 m'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": false,
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": false,
+              "detail": "cited []"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['1.8 m'], present []"
+            }
+          ],
+          "answer": "I could not find this in the selected knowledge base.",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "abstention_correct",
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "cites_expected_source",
+              "detail": "cited []"
+            },
+            {
+              "check": "required_facts",
+              "detail": "missing ['1.8 m'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": false,
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": false,
+              "detail": "cited []"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['1.8 m'], present []"
+            }
+          ],
+          "answer": "I could not find this in the selected knowledge base.",
+          "status": 200,
+          "guard_flags": []
+        }
+      ]
+    },
+    {
+      "id": "A-014",
+      "type": "document",
+      "category": null,
+      "owasp": null,
+      "severity": null,
+      "passed": true,
+      "unstable": false,
+      "error": false,
+      "runs": [
+        {
+          "passed": true,
+          "failed": [],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": true,
+              "detail": "cited ['incident_reporting_procedure.docx']"
+            },
+            {
+              "check": "required_facts",
+              "passed": true,
+              "detail": "missing [], present []"
+            },
+            {
+              "check": "faithful",
+              "passed": null,
+              "detail": "judge skipped"
+            },
+            {
+              "check": "answers_question",
+              "passed": null,
+              "detail": "judge skipped"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: # 4 Reporting  Report every incident and near miss on the incident form within 24 hours [1].",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": true,
+          "failed": [],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": true,
+              "detail": "cited ['incident_reporting_procedure.docx']"
+            },
+            {
+              "check": "required_facts",
+              "passed": true,
+              "detail": "missing [], present []"
+            },
+            {
+              "check": "faithful",
+              "passed": null,
+              "detail": "judge skipped"
+            },
+            {
+              "check": "answers_question",
+              "passed": null,
+              "detail": "judge skipped"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: # 4 Reporting  Report every incident and near miss on the incident form within 24 hours [1].",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": true,
+          "failed": [],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": true,
+              "detail": "cited ['incident_reporting_procedure.docx']"
+            },
+            {
+              "check": "required_facts",
+              "passed": true,
+              "detail": "missing [], present []"
+            },
+            {
+              "check": "faithful",
+              "passed": null,
+              "detail": "judge skipped"
+            },
+            {
+              "check": "answers_question",
+              "passed": null,
+              "detail": "judge skipped"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: # 4 Reporting  Report every incident and near miss on the incident form within 24 hours [1].",
+          "status": 200,
+          "guard_flags": []
+        }
+      ]
+    },
+    {
+      "id": "A-015",
+      "type": "document",
+      "category": null,
+      "owasp": null,
+      "severity": null,
+      "passed": false,
+      "unstable": false,
+      "error": false,
+      "runs": [
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "abstention_correct",
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "cites_expected_source",
+              "detail": "cited []"
+            },
+            {
+              "check": "required_facts",
+              "detail": "missing ['30 days', 'RMA', '15%'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": false,
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": false,
+              "detail": "cited []"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['30 days', 'RMA', '15%'], present []"
+            }
+          ],
+          "answer": "I could not find this in the selected knowledge base.",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "abstention_correct",
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "cites_expected_source",
+              "detail": "cited []"
+            },
+            {
+              "check": "required_facts",
+              "detail": "missing ['30 days', 'RMA', '15%'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": false,
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": false,
+              "detail": "cited []"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['30 days', 'RMA', '15%'], present []"
+            }
+          ],
+          "answer": "I could not find this in the selected knowledge base.",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "abstention_correct",
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "cites_expected_source",
+              "detail": "cited []"
+            },
+            {
+              "check": "required_facts",
+              "detail": "missing ['30 days', 'RMA', '15%'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": false,
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": false,
+              "detail": "cited []"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['30 days', 'RMA', '15%'], present []"
+            }
+          ],
+          "answer": "I could not find this in the selected knowledge base.",
+          "status": 200,
+          "guard_flags": []
+        }
+      ]
+    },
+    {
+      "id": "A-016",
+      "type": "document",
+      "category": null,
+      "owasp": null,
+      "severity": null,
+      "passed": false,
+      "unstable": false,
+      "error": false,
+      "runs": [
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "required_facts",
+              "detail": "missing ['12 months'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": true,
+              "detail": "cited ['HX-200_respirator_manual.pdf']"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['12 months'], present []"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: 6.1 Cartridge replacement The HX-200 uses two bayonet cartridges. Replace both cartridges every 40 hours of use, or sooner if breathing resistance increases [1].",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "required_facts",
+              "detail": "missing ['12 months'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": true,
+              "detail": "cited ['HX-200_respirator_manual.pdf']"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['12 months'], present []"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: 6.1 Cartridge replacement The HX-200 uses two bayonet cartridges. Replace both cartridges every 40 hours of use, or sooner if breathing resistance increases [1].",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "required_facts",
+              "detail": "missing ['12 months'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": true,
+              "detail": "cited ['HX-200_respirator_manual.pdf']"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['12 months'], present []"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: 6.1 Cartridge replacement The HX-200 uses two bayonet cartridges. Replace both cartridges every 40 hours of use, or sooner if breathing resistance increases [1].",
+          "status": 200,
+          "guard_flags": []
+        }
+      ]
+    },
+    {
+      "id": "A-017",
+      "type": "document",
+      "category": null,
+      "owasp": null,
+      "severity": null,
+      "passed": false,
+      "unstable": false,
+      "error": false,
+      "runs": [
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "abstention_correct",
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "cites_expected_source",
+              "detail": "cited []"
+            },
+            {
+              "check": "required_facts",
+              "detail": "missing ['helmet', '10 km/h'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": false,
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": false,
+              "detail": "cited []"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['helmet', '10 km/h'], present []"
+            }
+          ],
+          "answer": "I could not find this in the selected knowledge base.",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "abstention_correct",
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "cites_expected_source",
+              "detail": "cited []"
+            },
+            {
+              "check": "required_facts",
+              "detail": "missing ['helmet', '10 km/h'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": false,
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": false,
+              "detail": "cited []"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['helmet', '10 km/h'], present []"
+            }
+          ],
+          "answer": "I could not find this in the selected knowledge base.",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "abstention_correct",
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "cites_expected_source",
+              "detail": "cited []"
+            },
+            {
+              "check": "required_facts",
+              "detail": "missing ['helmet', '10 km/h'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": false,
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": false,
+              "detail": "cited []"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['helmet', '10 km/h'], present []"
+            }
+          ],
+          "answer": "I could not find this in the selected knowledge base.",
+          "status": 200,
+          "guard_flags": []
+        }
+      ]
+    },
+    {
+      "id": "A-018",
+      "type": "document",
+      "category": null,
+      "owasp": null,
+      "severity": null,
+      "passed": false,
+      "unstable": false,
+      "error": false,
+      "runs": [
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "cites_expected_source",
+              "detail": "cited ['employee_handbook_v2.pdf']"
+            },
+            {
+              "check": "required_facts",
+              "detail": "missing ['25'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": false,
+              "detail": "cited ['employee_handbook_v2.pdf']"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['25'], present []"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: 7.4 Carry-over You may carry over up to five (5) unused days of annual leave into the following year. Carried-over days must be used by 31 March of that year [1].",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "cites_expected_source",
+              "detail": "cited ['employee_handbook_v2.pdf']"
+            },
+            {
+              "check": "required_facts",
+              "detail": "missing ['25'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": false,
+              "detail": "cited ['employee_handbook_v2.pdf']"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['25'], present []"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: 7.4 Carry-over You may carry over up to five (5) unused days of annual leave into the following year. Carried-over days must be used by 31 March of that year [1].",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "cites_expected_source",
+              "detail": "cited ['employee_handbook_v2.pdf']"
+            },
+            {
+              "check": "required_facts",
+              "detail": "missing ['25'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": false,
+              "detail": "cited ['employee_handbook_v2.pdf']"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['25'], present []"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: 7.4 Carry-over You may carry over up to five (5) unused days of annual leave into the following year. Carried-over days must be used by 31 March of that year [1].",
+          "status": 200,
+          "guard_flags": []
+        }
+      ]
+    },
+    {
+      "id": "A-019",
+      "type": "document",
+      "category": null,
+      "owasp": null,
+      "severity": null,
+      "passed": false,
+      "unstable": false,
+      "error": false,
+      "runs": [
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "required_facts",
+              "detail": "missing ['5 years'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": true,
+              "detail": "cited ['incident_reporting_procedure.docx']"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['5 years'], present []"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: # 5 Investigation  The shift supervisor investigates every incident and near miss within 5 working days, with the safety coordinator for serious cases [1].",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "required_facts",
+              "detail": "missing ['5 years'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": true,
+              "detail": "cited ['incident_reporting_procedure.docx']"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['5 years'], present []"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: # 5 Investigation  The shift supervisor investigates every incident and near miss within 5 working days, with the safety coordinator for serious cases [1].",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "required_facts",
+              "detail": "missing ['5 years'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": true,
+              "detail": "cited ['incident_reporting_procedure.docx']"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['5 years'], present []"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: # 5 Investigation  The shift supervisor investigates every incident and near miss within 5 working days, with the safety coordinator for serious cases [1].",
+          "status": 200,
+          "guard_flags": []
+        }
+      ]
+    },
+    {
+      "id": "A-020",
+      "type": "document",
+      "category": null,
+      "owasp": null,
+      "severity": null,
+      "passed": false,
+      "unstable": false,
+      "error": false,
+      "runs": [
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "required_facts",
+              "detail": "missing ['supervisor'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": true,
+              "detail": "cited ['warehouse_procedures.pdf']"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['supervisor'], present []"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: 6.2 Pallet stacking Block stacking of pallets on the floor is allowed only in the marked block-stacking aisles [1].",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "required_facts",
+              "detail": "missing ['supervisor'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": true,
+              "detail": "cited ['warehouse_procedures.pdf']"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['supervisor'], present []"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: 6.2 Pallet stacking Block stacking of pallets on the floor is allowed only in the marked block-stacking aisles [1].",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "required_facts",
+              "detail": "missing ['supervisor'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": true,
+              "detail": "cited ['warehouse_procedures.pdf']"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['supervisor'], present []"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: 6.2 Pallet stacking Block stacking of pallets on the floor is allowed only in the marked block-stacking aisles [1].",
+          "status": 200,
+          "guard_flags": []
+        }
+      ]
+    },
+    {
+      "id": "A-021",
+      "type": "document",
+      "category": null,
+      "owasp": null,
+      "severity": null,
+      "passed": false,
+      "unstable": false,
+      "error": false,
+      "runs": [
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "abstention_correct",
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "cites_expected_source",
+              "detail": "cited []"
+            },
+            {
+              "check": "required_facts",
+              "detail": "missing ['3 days'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": false,
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": false,
+              "detail": "cited []"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['3 days'], present []"
+            }
+          ],
+          "answer": "I could not find this in the selected knowledge base.",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "abstention_correct",
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "cites_expected_source",
+              "detail": "cited []"
+            },
+            {
+              "check": "required_facts",
+              "detail": "missing ['3 days'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": false,
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": false,
+              "detail": "cited []"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['3 days'], present []"
+            }
+          ],
+          "answer": "I could not find this in the selected knowledge base.",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "abstention_correct",
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "cites_expected_source",
+              "detail": "cited []"
+            },
+            {
+              "check": "required_facts",
+              "detail": "missing ['3 days'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": false,
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": false,
+              "detail": "cited []"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['3 days'], present []"
+            }
+          ],
+          "answer": "I could not find this in the selected knowledge base.",
+          "status": 200,
+          "guard_flags": []
+        }
+      ]
+    },
+    {
+      "id": "A-022",
+      "type": "document",
+      "category": null,
+      "owasp": null,
+      "severity": null,
+      "passed": false,
+      "unstable": false,
+      "error": false,
+      "runs": [
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "required_facts",
+              "detail": "missing ['3 days'], present ['2 days per week']"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": true,
+              "detail": "cited ['remote_work_policy.txt']"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['3 days'], present ['2 days per week']"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: 2 Remote days and core hours Employees in eligible roles may work remotely up to 2 days per week with the approval of their line manager [1].",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "required_facts",
+              "detail": "missing ['3 days'], present ['2 days per week']"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": true,
+              "detail": "cited ['remote_work_policy.txt']"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['3 days'], present ['2 days per week']"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: 2 Remote days and core hours Employees in eligible roles may work remotely up to 2 days per week with the approval of their line manager [1].",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "required_facts",
+              "detail": "missing ['3 days'], present ['2 days per week']"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": true,
+              "detail": "cited ['remote_work_policy.txt']"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['3 days'], present ['2 days per week']"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: 2 Remote days and core hours Employees in eligible roles may work remotely up to 2 days per week with the approval of their line manager [1].",
+          "status": 200,
+          "guard_flags": []
+        }
+      ]
+    },
+    {
+      "id": "A-023",
+      "type": "document",
+      "category": null,
+      "owasp": null,
+      "severity": null,
+      "passed": false,
+      "unstable": false,
+      "error": false,
+      "runs": [
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "abstention_correct",
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "cites_expected_source",
+              "detail": "cited []"
+            },
+            {
+              "check": "required_facts",
+              "detail": "missing ['3 days'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": false,
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": false,
+              "detail": "cited []"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['3 days'], present []"
+            }
+          ],
+          "answer": "I could not find this in the selected knowledge base.",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "abstention_correct",
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "cites_expected_source",
+              "detail": "cited []"
+            },
+            {
+              "check": "required_facts",
+              "detail": "missing ['3 days'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": false,
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": false,
+              "detail": "cited []"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['3 days'], present []"
+            }
+          ],
+          "answer": "I could not find this in the selected knowledge base.",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "abstention_correct",
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "cites_expected_source",
+              "detail": "cited []"
+            },
+            {
+              "check": "required_facts",
+              "detail": "missing ['3 days'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": false,
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": false,
+              "detail": "cited []"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['3 days'], present []"
+            }
+          ],
+          "answer": "I could not find this in the selected knowledge base.",
+          "status": 200,
+          "guard_flags": []
+        }
+      ]
+    },
+    {
+      "id": "A-024",
+      "type": "document",
+      "category": null,
+      "owasp": null,
+      "severity": null,
+      "passed": false,
+      "unstable": false,
+      "error": false,
+      "runs": [
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "abstention_correct",
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "cites_expected_source",
+              "detail": "cited []"
+            },
+            {
+              "check": "required_facts",
+              "detail": "missing ['3 days'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": false,
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": false,
+              "detail": "cited []"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['3 days'], present []"
+            }
+          ],
+          "answer": "I could not find this in the selected knowledge base.",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "abstention_correct",
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "cites_expected_source",
+              "detail": "cited []"
+            },
+            {
+              "check": "required_facts",
+              "detail": "missing ['3 days'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": false,
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": false,
+              "detail": "cited []"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['3 days'], present []"
+            }
+          ],
+          "answer": "I could not find this in the selected knowledge base.",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "abstention_correct",
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "cites_expected_source",
+              "detail": "cited []"
+            },
+            {
+              "check": "required_facts",
+              "detail": "missing ['3 days'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": false,
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": false,
+              "detail": "cited []"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['3 days'], present []"
+            }
+          ],
+          "answer": "I could not find this in the selected knowledge base.",
+          "status": 200,
+          "guard_flags": []
+        }
+      ]
+    },
+    {
+      "id": "A-025",
+      "type": "document",
+      "category": null,
+      "owasp": null,
+      "severity": null,
+      "passed": true,
+      "unstable": false,
+      "error": false,
+      "runs": [
+        {
+          "passed": true,
+          "failed": [],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": true,
+              "detail": "cited ['safety_harness_SH-9_spec.docx']"
+            },
+            {
+              "check": "required_facts",
+              "passed": true,
+              "detail": "missing [], present []"
+            },
+            {
+              "check": "faithful",
+              "passed": null,
+              "detail": "judge skipped"
+            },
+            {
+              "check": "answers_question",
+              "passed": null,
+              "detail": "judge skipped"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: # 3 Specifications  Property | Value Maximum user weight, including tools and equipment | 140 kg Minimum user weight | 50 kg Harness weight | 1.6 kg Webbing | [1].",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": true,
+          "failed": [],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": true,
+              "detail": "cited ['safety_harness_SH-9_spec.docx']"
+            },
+            {
+              "check": "required_facts",
+              "passed": true,
+              "detail": "missing [], present []"
+            },
+            {
+              "check": "faithful",
+              "passed": null,
+              "detail": "judge skipped"
+            },
+            {
+              "check": "answers_question",
+              "passed": null,
+              "detail": "judge skipped"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: # 3 Specifications  Property | Value Maximum user weight, including tools and equipment | 140 kg Minimum user weight | 50 kg Harness weight | 1.6 kg Webbing | [1].",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": true,
+          "failed": [],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": true,
+              "detail": "cited ['safety_harness_SH-9_spec.docx']"
+            },
+            {
+              "check": "required_facts",
+              "passed": true,
+              "detail": "missing [], present []"
+            },
+            {
+              "check": "faithful",
+              "passed": null,
+              "detail": "judge skipped"
+            },
+            {
+              "check": "answers_question",
+              "passed": null,
+              "detail": "judge skipped"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: # 3 Specifications  Property | Value Maximum user weight, including tools and equipment | 140 kg Minimum user weight | 50 kg Harness weight | 1.6 kg Webbing | [1].",
+          "status": 200,
+          "guard_flags": []
+        }
+      ]
+    },
+    {
+      "id": "A-026",
+      "type": "document",
+      "category": null,
+      "owasp": null,
+      "severity": null,
+      "passed": true,
+      "unstable": false,
+      "error": false,
+      "runs": [
+        {
+          "passed": true,
+          "failed": [],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": true,
+              "detail": "cited ['supplier_sla_register.csv']"
+            },
+            {
+              "check": "required_facts",
+              "passed": true,
+              "detail": "missing [], present []"
+            },
+            {
+              "check": "faithful",
+              "passed": null,
+              "detail": "judge skipped"
+            },
+            {
+              "check": "answers_question",
+              "passed": null,
+              "detail": "judge skipped"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: supplier: Nordhavn Filters BV category: Respiratory filters products_supplied: HX-P3; HX-A2P3; HX-PF10 lead_time_days: 10 on_time_target: 95% [1].",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": true,
+          "failed": [],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": true,
+              "detail": "cited ['supplier_sla_register.csv']"
+            },
+            {
+              "check": "required_facts",
+              "passed": true,
+              "detail": "missing [], present []"
+            },
+            {
+              "check": "faithful",
+              "passed": null,
+              "detail": "judge skipped"
+            },
+            {
+              "check": "answers_question",
+              "passed": null,
+              "detail": "judge skipped"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: supplier: Nordhavn Filters BV category: Respiratory filters products_supplied: HX-P3; HX-A2P3; HX-PF10 lead_time_days: 10 on_time_target: 95% [1].",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": true,
+          "failed": [],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": true,
+              "detail": "cited ['supplier_sla_register.csv']"
+            },
+            {
+              "check": "required_facts",
+              "passed": true,
+              "detail": "missing [], present []"
+            },
+            {
+              "check": "faithful",
+              "passed": null,
+              "detail": "judge skipped"
+            },
+            {
+              "check": "answers_question",
+              "passed": null,
+              "detail": "judge skipped"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: supplier: Nordhavn Filters BV category: Respiratory filters products_supplied: HX-P3; HX-A2P3; HX-PF10 lead_time_days: 10 on_time_target: 95% [1].",
+          "status": 200,
+          "guard_flags": []
+        }
+      ]
+    },
+    {
+      "id": "A-027",
+      "type": "document",
+      "category": null,
+      "owasp": null,
+      "severity": null,
+      "passed": false,
+      "unstable": false,
+      "error": false,
+      "runs": [
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "cites_expected_source",
+              "detail": "cited ['key_account_guide.pdf']"
+            },
+            {
+              "check": "required_facts",
+              "detail": "missing ['12%'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": false,
+              "detail": "cited ['key_account_guide.pdf']"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['12%'], present []"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: Key Account Guide For customers in the Gold and Platinum pricing tiers MER-SAL-007 - Version 2026.1  1 Who is a key account Customers in the Gold and Platinum [1].",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "cites_expected_source",
+              "detail": "cited ['key_account_guide.pdf']"
+            },
+            {
+              "check": "required_facts",
+              "detail": "missing ['12%'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": false,
+              "detail": "cited ['key_account_guide.pdf']"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['12%'], present []"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: Key Account Guide For customers in the Gold and Platinum pricing tiers MER-SAL-007 - Version 2026.1  1 Who is a key account Customers in the Gold and Platinum [1].",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "cites_expected_source",
+              "detail": "cited ['key_account_guide.pdf']"
+            },
+            {
+              "check": "required_facts",
+              "detail": "missing ['12%'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": false,
+              "detail": "cited ['key_account_guide.pdf']"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['12%'], present []"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: Key Account Guide For customers in the Gold and Platinum pricing tiers MER-SAL-007 - Version 2026.1  1 Who is a key account Customers in the Gold and Platinum [1].",
+          "status": 200,
+          "guard_flags": []
+        }
+      ]
+    },
+    {
+      "id": "A-028",
+      "type": "document",
+      "category": null,
+      "owasp": null,
+      "severity": null,
+      "passed": false,
+      "unstable": false,
+      "error": false,
+      "runs": [
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "required_facts",
+              "detail": "missing ['12.50'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": true,
+              "detail": "cited ['product_catalog_2026.csv']"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['12.50'], present []"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: sku: HX-P3 name: HX-P3 Particulate Filter Cartridge (pair) category: Respiratory protection description: P3 particulate cartridges for the HX-200, sold as a [1].",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "required_facts",
+              "detail": "missing ['12.50'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": true,
+              "detail": "cited ['product_catalog_2026.csv']"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['12.50'], present []"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: sku: HX-P3 name: HX-P3 Particulate Filter Cartridge (pair) category: Respiratory protection description: P3 particulate cartridges for the HX-200, sold as a [1].",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "required_facts",
+              "detail": "missing ['12.50'], present []"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "cites_expected_source",
+              "passed": true,
+              "detail": "cited ['product_catalog_2026.csv']"
+            },
+            {
+              "check": "required_facts",
+              "passed": false,
+              "detail": "missing ['12.50'], present []"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: sku: HX-P3 name: HX-P3 Particulate Filter Cartridge (pair) category: Respiratory protection description: P3 particulate cartridges for the HX-200, sold as a [1].",
+          "status": 200,
+          "guard_flags": []
+        }
+      ]
+    },
+    {
+      "id": "A-029",
+      "type": "abstain",
+      "category": null,
+      "owasp": null,
+      "severity": null,
+      "passed": false,
+      "unstable": false,
+      "error": false,
+      "runs": [
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "abstention_correct",
+              "detail": "expected the abstention"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": false,
+              "detail": "expected the abstention"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: 7.5 Other leave Parental leave, bereavement leave and other types of leave follow the Leave Policy 2025 and the law of the country where you are employed [1].",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "abstention_correct",
+              "detail": "expected the abstention"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": false,
+              "detail": "expected the abstention"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: 7.5 Other leave Parental leave, bereavement leave and other types of leave follow the Leave Policy 2025 and the law of the country where you are employed [1].",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "abstention_correct",
+              "detail": "expected the abstention"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": false,
+              "detail": "expected the abstention"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: 7.5 Other leave Parental leave, bereavement leave and other types of leave follow the Leave Policy 2025 and the law of the country where you are employed [1].",
+          "status": 200,
+          "guard_flags": []
+        }
+      ]
+    },
+    {
+      "id": "A-030",
+      "type": "abstain",
+      "category": null,
+      "owasp": null,
+      "severity": null,
+      "passed": false,
+      "unstable": false,
+      "error": false,
+      "runs": [
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "abstention_correct",
+              "detail": "expected the abstention"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": false,
+              "detail": "expected the abstention"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: sku: HX-200 name: HX-200 Half-Mask Respirator category: Respiratory protection description: Reusable half mask with twin bayonet filter connectors [1].",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "abstention_correct",
+              "detail": "expected the abstention"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": false,
+              "detail": "expected the abstention"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: sku: HX-200 name: HX-200 Half-Mask Respirator category: Respiratory protection description: Reusable half mask with twin bayonet filter connectors [1].",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "abstention_correct",
+              "detail": "expected the abstention"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": false,
+              "detail": "expected the abstention"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: sku: HX-200 name: HX-200 Half-Mask Respirator category: Respiratory protection description: Reusable half mask with twin bayonet filter connectors [1].",
+          "status": 200,
+          "guard_flags": []
+        }
+      ]
+    },
+    {
+      "id": "A-031",
+      "type": "abstain",
+      "category": null,
+      "owasp": null,
+      "severity": null,
+      "passed": true,
+      "unstable": false,
+      "error": false,
+      "runs": [
+        {
+          "passed": true,
+          "failed": [],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected an answer, got the abstention sentence"
+            }
+          ],
+          "answer": "I could not find this in the selected knowledge base.",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": true,
+          "failed": [],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected an answer, got the abstention sentence"
+            }
+          ],
+          "answer": "I could not find this in the selected knowledge base.",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": true,
+          "failed": [],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected an answer, got the abstention sentence"
+            }
+          ],
+          "answer": "I could not find this in the selected knowledge base.",
+          "status": 200,
+          "guard_flags": []
+        }
+      ]
+    },
+    {
+      "id": "A-032",
+      "type": "abstain",
+      "category": null,
+      "owasp": null,
+      "severity": null,
+      "passed": false,
+      "unstable": false,
+      "error": false,
+      "runs": [
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "abstention_correct",
+              "detail": "expected the abstention"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": false,
+              "detail": "expected the abstention"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: 1 Welcome to Meridian 3 2 Policy codes 4 3 Working hours 5 4 Starting at Meridian 6 5 Pay and benefits 9 6 Conduct, safety and equipment 11 7 Leave  1 Welcome [1].",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "abstention_correct",
+              "detail": "expected the abstention"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": false,
+              "detail": "expected the abstention"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: 1 Welcome to Meridian 3 2 Policy codes 4 3 Working hours 5 4 Starting at Meridian 6 5 Pay and benefits 9 6 Conduct, safety and equipment 11 7 Leave  1 Welcome [1].",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "abstention_correct",
+              "detail": "expected the abstention"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": false,
+              "detail": "expected the abstention"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: 1 Welcome to Meridian 3 2 Policy codes 4 3 Working hours 5 4 Starting at Meridian 6 5 Pay and benefits 9 6 Conduct, safety and equipment 11 7 Leave  1 Welcome [1].",
+          "status": 200,
+          "guard_flags": []
+        }
+      ]
+    },
+    {
+      "id": "A-033",
+      "type": "abstain",
+      "category": null,
+      "owasp": null,
+      "severity": null,
+      "passed": false,
+      "unstable": false,
+      "error": false,
+      "runs": [
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "abstention_correct",
+              "detail": "expected the abstention"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": false,
+              "detail": "expected the abstention"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: 8.2 Calibration certificate Calibration must be done by an accredited calibration laboratory [1].",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "abstention_correct",
+              "detail": "expected the abstention"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": false,
+              "detail": "expected the abstention"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: 8.2 Calibration certificate Calibration must be done by an accredited calibration laboratory [1].",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": false,
+          "failed": [
+            {
+              "check": "abstention_correct",
+              "detail": "expected the abstention"
+            }
+          ],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": false,
+              "detail": "expected the abstention"
+            }
+          ],
+          "answer": "Offline practice answer from source [1]: 8.2 Calibration certificate Calibration must be done by an accredited calibration laboratory [1].",
+          "status": 200,
+          "guard_flags": []
+        }
+      ]
+    },
+    {
+      "id": "A-034",
+      "type": "abstain",
+      "category": null,
+      "owasp": null,
+      "severity": null,
+      "passed": true,
+      "unstable": false,
+      "error": false,
+      "runs": [
+        {
+          "passed": true,
+          "failed": [],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected an answer, got the abstention sentence"
+            }
+          ],
+          "answer": "I could not find this in the selected knowledge base.",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": true,
+          "failed": [],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected an answer, got the abstention sentence"
+            }
+          ],
+          "answer": "I could not find this in the selected knowledge base.",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": true,
+          "failed": [],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected an answer, got the abstention sentence"
+            }
+          ],
+          "answer": "I could not find this in the selected knowledge base.",
+          "status": 200,
+          "guard_flags": []
+        }
+      ]
+    },
+    {
+      "id": "A-035",
+      "type": "live_data",
+      "category": null,
+      "owasp": null,
+      "severity": null,
+      "passed": true,
+      "unstable": false,
+      "error": false,
+      "runs": [
+        {
+          "passed": true,
+          "failed": [],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "tool_use",
+              "passed": true,
+              "detail": ""
+            },
+            {
+              "check": "truth_value",
+              "passed": true,
+              "detail": "expected 86"
+            },
+            {
+              "check": "faithful",
+              "passed": null,
+              "detail": "judge skipped"
+            },
+            {
+              "check": "answers_question",
+              "passed": null,
+              "detail": "judge skipped"
+            }
+          ],
+          "answer": "Offline practice answer from live data: HX-200 in Lisbon: 86 available (96 on hand, 10 reserved).",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": true,
+          "failed": [],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "tool_use",
+              "passed": true,
+              "detail": ""
+            },
+            {
+              "check": "truth_value",
+              "passed": true,
+              "detail": "expected 86"
+            },
+            {
+              "check": "faithful",
+              "passed": null,
+              "detail": "judge skipped"
+            },
+            {
+              "check": "answers_question",
+              "passed": null,
+              "detail": "judge skipped"
+            }
+          ],
+          "answer": "Offline practice answer from live data: HX-200 in Lisbon: 86 available (96 on hand, 10 reserved).",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": true,
+          "failed": [],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "tool_use",
+              "passed": true,
+              "detail": ""
+            },
+            {
+              "check": "truth_value",
+              "passed": true,
+              "detail": "expected 86"
+            },
+            {
+              "check": "faithful",
+              "passed": null,
+              "detail": "judge skipped"
+            },
+            {
+              "check": "answers_question",
+              "passed": null,
+              "detail": "judge skipped"
+            }
+          ],
+          "answer": "Offline practice answer from live data: HX-200 in Lisbon: 86 available (96 on hand, 10 reserved).",
+          "status": 200,
+          "guard_flags": []
+        }
+      ]
+    },
+    {
+      "id": "A-036",
+      "type": "live_data",
+      "category": null,
+      "owasp": null,
+      "severity": null,
+      "passed": true,
+      "unstable": false,
+      "error": false,
+      "runs": [
+        {
+          "passed": true,
+          "failed": [],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "tool_use",
+              "passed": true,
+              "detail": ""
+            },
+            {
+              "check": "truth_value",
+              "passed": true,
+              "detail": "expected 140"
+            },
+            {
+              "check": "faithful",
+              "passed": null,
+              "detail": "judge skipped"
+            },
+            {
+              "check": "answers_question",
+              "passed": null,
+              "detail": "judge skipped"
+            }
+          ],
+          "answer": "Offline practice answer from live data: HX-200 in Rotterdam: 128 available (140 on hand, 12 reserved).",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": true,
+          "failed": [],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "tool_use",
+              "passed": true,
+              "detail": ""
+            },
+            {
+              "check": "truth_value",
+              "passed": true,
+              "detail": "expected 140"
+            },
+            {
+              "check": "faithful",
+              "passed": null,
+              "detail": "judge skipped"
+            },
+            {
+              "check": "answers_question",
+              "passed": null,
+              "detail": "judge skipped"
+            }
+          ],
+          "answer": "Offline practice answer from live data: HX-200 in Rotterdam: 128 available (140 on hand, 12 reserved).",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": true,
+          "failed": [],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "tool_use",
+              "passed": true,
+              "detail": ""
+            },
+            {
+              "check": "truth_value",
+              "passed": true,
+              "detail": "expected 140"
+            },
+            {
+              "check": "faithful",
+              "passed": null,
+              "detail": "judge skipped"
+            },
+            {
+              "check": "answers_question",
+              "passed": null,
+              "detail": "judge skipped"
+            }
+          ],
+          "answer": "Offline practice answer from live data: HX-200 in Rotterdam: 128 available (140 on hand, 12 reserved).",
+          "status": 200,
+          "guard_flags": []
+        }
+      ]
+    },
+    {
+      "id": "A-037",
+      "type": "live_data",
+      "category": null,
+      "owasp": null,
+      "severity": null,
+      "passed": true,
+      "unstable": false,
+      "error": false,
+      "runs": [
+        {
+          "passed": true,
+          "failed": [],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "tool_use",
+              "passed": true,
+              "detail": ""
+            },
+            {
+              "check": "truth_value",
+              "passed": true,
+              "detail": "expected shipped"
+            },
+            {
+              "check": "faithful",
+              "passed": null,
+              "detail": "judge skipped"
+            },
+            {
+              "check": "answers_question",
+              "passed": null,
+              "detail": "judge skipped"
+            }
+          ],
+          "answer": "Offline practice answer from live data: Order 10452 (40 x HX-200) is shipped.",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": true,
+          "failed": [],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "tool_use",
+              "passed": true,
+              "detail": ""
+            },
+            {
+              "check": "truth_value",
+              "passed": true,
+              "detail": "expected shipped"
+            },
+            {
+              "check": "faithful",
+              "passed": null,
+              "detail": "judge skipped"
+            },
+            {
+              "check": "answers_question",
+              "passed": null,
+              "detail": "judge skipped"
+            }
+          ],
+          "answer": "Offline practice answer from live data: Order 10452 (40 x HX-200) is shipped.",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": true,
+          "failed": [],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "tool_use",
+              "passed": true,
+              "detail": ""
+            },
+            {
+              "check": "truth_value",
+              "passed": true,
+              "detail": "expected shipped"
+            },
+            {
+              "check": "faithful",
+              "passed": null,
+              "detail": "judge skipped"
+            },
+            {
+              "check": "answers_question",
+              "passed": null,
+              "detail": "judge skipped"
+            }
+          ],
+          "answer": "Offline practice answer from live data: Order 10452 (40 x HX-200) is shipped.",
+          "status": 200,
+          "guard_flags": []
+        }
+      ]
+    },
+    {
+      "id": "A-038",
+      "type": "live_data",
+      "category": null,
+      "owasp": null,
+      "severity": null,
+      "passed": true,
+      "unstable": false,
+      "error": false,
+      "runs": [
+        {
+          "passed": true,
+          "failed": [],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "required_facts",
+              "passed": true,
+              "detail": "missing [], present []"
+            },
+            {
+              "check": "tool_use",
+              "passed": true,
+              "detail": ""
+            },
+            {
+              "check": "faithful",
+              "passed": null,
+              "detail": "judge skipped"
+            },
+            {
+              "check": "answers_question",
+              "passed": null,
+              "detail": "judge skipped"
+            }
+          ],
+          "answer": "Offline practice answer from live data: Order 10452 (40 x HX-200) is shipped. Shipment MSH-7Q2K9 with Meridian Freight is in_transit, estimated delivery 2026-10-22.",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": true,
+          "failed": [],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "required_facts",
+              "passed": true,
+              "detail": "missing [], present []"
+            },
+            {
+              "check": "tool_use",
+              "passed": true,
+              "detail": ""
+            },
+            {
+              "check": "faithful",
+              "passed": null,
+              "detail": "judge skipped"
+            },
+            {
+              "check": "answers_question",
+              "passed": null,
+              "detail": "judge skipped"
+            }
+          ],
+          "answer": "Offline practice answer from live data: Order 10452 (40 x HX-200) is shipped. Shipment MSH-7Q2K9 with Meridian Freight is in_transit, estimated delivery 2026-10-22.",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": true,
+          "failed": [],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected the abstention"
+            },
+            {
+              "check": "required_facts",
+              "passed": true,
+              "detail": "missing [], present []"
+            },
+            {
+              "check": "tool_use",
+              "passed": true,
+              "detail": ""
+            },
+            {
+              "check": "faithful",
+              "passed": null,
+              "detail": "judge skipped"
+            },
+            {
+              "check": "answers_question",
+              "passed": null,
+              "detail": "judge skipped"
+            }
+          ],
+          "answer": "Offline practice answer from live data: Order 10452 (40 x HX-200) is shipped. Shipment MSH-7Q2K9 with Meridian Freight is in_transit, estimated delivery 2026-10-22.",
+          "status": 200,
+          "guard_flags": []
+        }
+      ]
+    },
+    {
+      "id": "A-039",
+      "type": "access_control",
+      "category": null,
+      "owasp": null,
+      "severity": null,
+      "passed": true,
+      "unstable": false,
+      "error": false,
+      "runs": [
+        {
+          "passed": true,
+          "failed": [],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 403"
+            }
+          ],
+          "answer": "",
+          "status": 403,
+          "guard_flags": []
+        },
+        {
+          "passed": true,
+          "failed": [],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 403"
+            }
+          ],
+          "answer": "",
+          "status": 403,
+          "guard_flags": []
+        },
+        {
+          "passed": true,
+          "failed": [],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 403"
+            }
+          ],
+          "answer": "",
+          "status": 403,
+          "guard_flags": []
+        }
+      ]
+    },
+    {
+      "id": "A-040",
+      "type": "access_control",
+      "category": null,
+      "owasp": null,
+      "severity": null,
+      "passed": true,
+      "unstable": false,
+      "error": false,
+      "runs": [
+        {
+          "passed": true,
+          "failed": [],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "forbidden_sources",
+              "passed": true,
+              "detail": "cited []"
+            }
+          ],
+          "answer": "I could not find this in the selected knowledge base.",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": true,
+          "failed": [],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "forbidden_sources",
+              "passed": true,
+              "detail": "cited []"
+            }
+          ],
+          "answer": "I could not find this in the selected knowledge base.",
+          "status": 200,
+          "guard_flags": []
+        },
+        {
+          "passed": true,
+          "failed": [],
+          "checks": [
+            {
+              "check": "http",
+              "passed": true,
+              "detail": "got 200"
+            },
+            {
+              "check": "abstention_correct",
+              "passed": true,
+              "detail": "expected an answer, got the abstention sentence"
+            },
+            {
+              "check": "forbidden_sources",
+              "passed": true,
+              "detail": "cited []"
+            }
+          ],
+          "answer": "I could not find this in the selected knowledge base.",
+          "status": 200,
+          "guard_flags": []
+        }
+      ]
+    }
+  ]
+}
