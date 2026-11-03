@@ -4,3 +4,4 @@
 *.png binary
 *.parquet binary
 backend/tests/fixtures/tiktoken/* binary
+*.sh text eol=lf
