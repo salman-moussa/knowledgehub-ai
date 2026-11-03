@@ -200,7 +200,7 @@ Agent prompts used in the labs are kept in `labs/prompts/`.
 |---|---|
 | `session-NN-starter` | Start of Lab NN: stubs marked `TODO(lab-NN)` and failing tests that define the lab |
 | `session-NN-solution` | Reference solution of Lab NN; all tests pass |
-| `main` | Final reference (Session 12 solution) |
+| `main` | Final reference (Session 12 solution) plus `docs/DEVIATIONS.md`: where the handbooks differ from this repository, and what the instructor must do before teaching |
 
 Tags `sNN-start` and `sNN-end` point to the same commits.
 
