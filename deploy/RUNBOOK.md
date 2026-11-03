@@ -163,6 +163,29 @@ since that dump. That is why migrations stay additive.
 5. A bad release: roll back first (section 3), investigate afterwards.
 6. Data lost or damaged: stop and take a fresh `deploy/backup.sh` of what is left before restoring anything.
 
+Printed card for the desk (Lab 12, task P6). State the cause in one sentence (component, mechanism, evidence)
+before you change anything.
+
+```text
+1. dcp ps                                                -> which container is down or unhealthy?
+2. curl -s https://<SITE_DOMAIN>/api/health/ready        -> db / gateway / version
+3. dcp logs backend --since 10m | tail -50               -> errors, status codes, tool names
+4. uv run python scripts/smoke_test.py https://<SITE_DOMAIN>   (from the laptop)
+5. Reproduce the user's symptom in the UI with the same role
+```
+
+What the green signals do not cover:
+
+- Readiness checks the main database role and the gateway's model list only. Tools use `kh_readonly` and the
+  shipping API, answers use the chat model alias, and the smoke test calls no tool. A failing tool shows in the
+  backend log as `"msg": "tool_call"` with `"ok": false` and an error code. The backend never logs exception
+  messages, so read the log of the service behind it too (`dcp logs db`, `dcp logs shipping-api`).
+- A document that fails ingestion keeps the API healthy: look at its status and error in the admin page. Upload
+  the corrected file with the same name: it becomes the next version, and the old one stays in use until the new
+  one is `indexed`.
+- After `dcp up -d --force-recreate backend`, wait until `dcp ps` shows `(healthy)` before you verify: Caddy
+  answers `502` while the backend starts.
+
 ## 6. Production readiness checklist (12 items)
 
 | # | Item | Evidence |

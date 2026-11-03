@@ -45,3 +45,19 @@ inventory.orders       live=500      restored=500      OK
 vector query on restored chunks: OK
 restore test PASSED
 ```
+
+## Restore test 2026-11-03T11:38Z
+Dump: knowledgehub-20261103T113757Z.dump   Scratch database: kh_restore_test
+Run on the local Compose stack at version f8bc553 (offline model, synthetic embeddings cache, acceptance uploads
+loaded), not on a course server.
+```text
+users                  live=5        restored=5        OK
+knowledge_bases        live=6        restored=6        OK
+documents              live=64       restored=64       OK
+chunks                 live=502      restored=502      OK
+conversations          live=15       restored=15       OK
+messages               live=38       restored=38       OK
+inventory.orders       live=500      restored=500      OK
+vector query on restored chunks: OK
+restore test PASSED
+```
