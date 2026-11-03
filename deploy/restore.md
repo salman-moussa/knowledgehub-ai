@@ -30,3 +30,18 @@ shellcheck deploy/backup.sh deploy/restore_test.sh           # no warnings
 
 A `DIFF` only on `conversations` or `messages` means someone chatted after the dump: run `deploy/backup.sh`
 again and the restore test straight after it. `documents`, `chunks` and `inventory.orders` must always match.
+
+## Restore test 2026-11-03T10:29Z
+Dump: knowledgehub-20261103T102856Z.dump   Scratch database: kh_restore_test
+Run on the local Compose stack (offline model, synthetic embeddings cache), not on a course server.
+```text
+users                  live=5        restored=5        OK
+knowledge_bases        live=4        restored=4        OK
+documents              live=43       restored=43       OK
+chunks                 live=305      restored=305      OK
+conversations          live=2        restored=2        OK
+messages               live=4        restored=4        OK
+inventory.orders       live=500      restored=500      OK
+vector query on restored chunks: OK
+restore test PASSED
+```
