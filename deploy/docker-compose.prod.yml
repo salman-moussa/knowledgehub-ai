@@ -19,9 +19,12 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ../data/seed:/seed:ro
-    # TODO(lab-11): healthcheck with pg_isready for user kh and database knowledgehub.
-    #   Use $${POSTGRES_USER} and $${POSTGRES_DB} so the container's shell expands them.
-    #   interval 5s, timeout 3s, retries 12, start_period 10s
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
     networks: [appnet]
     logging: *default-logging
 
@@ -31,13 +34,21 @@ services:
       dockerfile: backend/Dockerfile
     image: knowledgehub-backend:${APP_VERSION:-dev}
     restart: unless-stopped
-    # TODO(lab-11): read deploy/.env with env_file, and force APP_ENV to production
+    env_file: .env
+    environment:
+      APP_ENV: production
     volumes:
       - ../data:/srv/data:ro
       - uploads:/app/uploads
-    # TODO(lab-11): start only when db is healthy (long depends_on form)
-    # TODO(lab-11): healthcheck that calls the LIVENESS endpoint http://127.0.0.1:8000/api/health
-    #   with python -c and urllib.request (no curl in the slim image)
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:   # liveness, not readiness: a gateway outage must not stop `web` from starting
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
     networks: [appnet]
     logging: *default-logging
 
@@ -69,7 +80,9 @@ services:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
-    # TODO(lab-11): start only when backend is healthy
+    depends_on:
+      backend:
+        condition: service_healthy
     networks: [appnet]
     logging: *default-logging
 

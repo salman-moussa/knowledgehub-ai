@@ -4,7 +4,12 @@
 }
 
 {$SITE_DOMAIN} {
-	# TODO(lab-11): handle /api/* -> reverse_proxy backend:8000 with flush_interval -1
+	# No `encode` here: compression could buffer the token stream.
+	handle /api/* {
+		reverse_proxy backend:8000 {
+			flush_interval -1
+		}
+	}
 
 	handle {
 		root * /srv
