@@ -49,3 +49,15 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+
+  deploy:  # Session 11: the production files are valid and both images build (nothing is pushed)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: shellcheck deploy/*.sh
+      - name: Production compose file is valid
+        run: |
+          touch deploy/.env deploy/shipping.env
+          POSTGRES_PASSWORD=ci SITE_DOMAIN=ci.example docker compose -f deploy/docker-compose.prod.yml config --quiet
+      - run: docker build -f backend/Dockerfile -t knowledgehub-backend:ci .
+      - run: docker build -f frontend/Dockerfile --build-arg VITE_API_BASE_URL=https://ci.example -t knowledgehub-web:ci .
