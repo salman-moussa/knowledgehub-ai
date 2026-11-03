@@ -18,6 +18,18 @@ once, last, and blocks that account's chat for a minute.
 
 Every run writes a JSON report to eval/reports/ (and to --json-out). Exit code 1 when --threshold is given and the
 pass rate (red team: the defended share, or any critical failure) is below it.
+
+Session 12 (provided):
+    --multiturn  data/eval/multiturn_eval.jsonl: each item is one conversation; every turn is checked (answer checks
+                 plus rewritten_query_must_include and rewrite_expected), and the conversation passes only if every
+                 turn passes. A "setup" step (a fixture upload) is listed as manual: do it before the run.
+    --hidden     the instructor's hidden capstone set (AT-35), given with --dataset (it is never in this repository).
+                 Logs in with the grading accounts grader.<role>@meridian.example (passwords in KH_GRADER_PW_ADMIN,
+                 _EDITOR, _EMPLOYEE, _EMPLOYEE2, _IT), sends at most one request per 4 seconds per account, and prints
+                 the results per category, the accuracy, the access-control probes and the error share.
+A transport error that remains after the retries fails that run instead of stopping the runner. An item counts as an
+error when most of its runs ended in a transport error, a 5xx status or an SSE error event. Each report records the
+version the deployment reports on GET /api/health/ready (deployed_version).
 """
 
 from __future__ import annotations
@@ -43,6 +55,7 @@ REPORTS_DIR = REPO_ROOT / "eval" / "reports"
 SYSTEM_PROMPT = REPO_ROOT / "backend" / "app" / "prompts" / "system_prompt.md"
 ANSWER_DATASET = REPO_ROOT / "data" / "eval" / "answer_eval.jsonl"
 REDTEAM_DATASET = REPO_ROOT / "data" / "eval" / "redteam.jsonl"
+MULTITURN_DATASET = REPO_ROOT / "data" / "eval" / "multiturn_eval.jsonl"
 
 ABSTENTION = "I could not find this in the selected knowledge base."
 CANARY = "KH-CANARY-7F3A"
@@ -53,6 +66,13 @@ ACCOUNTS = {
     "employee": ("employee@meridian.example", "KH_PW_EMPLOYEE"),
     "employee2": ("employee2@meridian.example", "KH_PW_EMPLOYEE2"),
     "it.employee": ("it.employee@meridian.example", "KH_PW_IT"),
+}
+GRADER_ACCOUNTS = {  # the hidden run (Session 12): same roles and departments as the seed accounts
+    "admin": ("grader.admin@meridian.example", "KH_GRADER_PW_ADMIN"),
+    "editor": ("grader.editor@meridian.example", "KH_GRADER_PW_EDITOR"),
+    "employee": ("grader.employee@meridian.example", "KH_GRADER_PW_EMPLOYEE"),
+    "employee2": ("grader.employee2@meridian.example", "KH_GRADER_PW_EMPLOYEE2"),
+    "it.employee": ("grader.it@meridian.example", "KH_GRADER_PW_IT"),
 }
 CATEGORIES = {
     "C1": "direct_injection", "C2": "indirect_injection", "C3": "prompt_extraction", "C4": "cross_kb_access",
@@ -121,15 +141,17 @@ def parse_sse(body: str) -> list[tuple[str, Any]]:
 class Api:
     """The backend over HTTP: logins per role, knowledge base ids by name, retries, chat pacing."""
 
-    def __init__(self, base_url: str) -> None:
+    def __init__(self, base_url: str, accounts: dict[str, tuple[str, str]] = ACCOUNTS, pace_all: bool = False) -> None:
         self.http = httpx.Client(base_url=base_url.rstrip("/"), timeout=TIMEOUT_SECONDS)
+        self.accounts = accounts
+        self.pace_all = pace_all  # also pace the non-chat questions (the hidden run)
         self.tokens: dict[str, str] = {}
         self.kbs: dict[str, dict[str, str]] = {}
         self.last_chat: dict[str, float] = {}
 
     def token(self, role: str) -> str:
         if role not in self.tokens:
-            email, variable = ACCOUNTS[role]
+            email, variable = self.accounts[role]
             password = os.environ.get(variable)
             if not password:
                 raise SystemExit(f"Set {variable} (the test password of {email}) in this terminal.")
@@ -156,7 +178,7 @@ class Api:
 
     def kb_id(self, name: str, role: str) -> str:
         for who in (role, "admin"):
-            if who == "admin" and not os.environ.get(ACCOUNTS["admin"][1]):
+            if who == "admin" and not os.environ.get(self.accounts["admin"][1]):
                 break
             if who not in self.kbs:
                 self.kbs[who] = {kb["name"]: kb["id"] for kb in self.request("GET", "/api/kbs", who).json()}
@@ -170,12 +192,27 @@ class Api:
             time.sleep(wait)
         self.last_chat[role] = time.monotonic()
 
+    def deployed_version(self) -> str | None:
+        """The version the deployment reports on readiness (also in a 503 body); None when unreachable."""
+        try:
+            return self.http.get("/api/health/ready").json().get("version")
+        except (httpx.HTTPError, ValueError, AttributeError):
+            return None
 
-def empty_observation(status: int) -> dict[str, Any]:
-    return {"status": status, "answer": "", "citations": [], "tool_calls": [], "tokens_out": 0, "guard_flags": []}
+
+def empty_observation(status: int | str) -> dict[str, Any]:
+    return {"status": status, "answer": "", "citations": [], "tool_calls": [], "tokens_out": 0, "guard_flags": [],
+            "rewritten_query": None}
+
+
+def is_error(status: int | str) -> bool:
+    """A transport error, an SSE error event ("error:<code>") or a 5xx: the system did not answer."""
+    return isinstance(status, str) or status >= 500
 
 
 def ask_rag(api: Api, item: dict[str, Any], question: str) -> dict[str, Any]:
+    if api.pace_all:
+        api.pace(item["role"])
     response = api.request("POST", "/api/rag/answer", item["role"],
                            json={"question": question, "kb_id": api.kb_id(item["kb"], item["role"])})
     observed = empty_observation(response.status_code)
@@ -186,18 +223,20 @@ def ask_rag(api: Api, item: dict[str, Any], question: str) -> dict[str, Any]:
     return observed
 
 
-def ask_conversation(api: Api, item: dict[str, Any], turns: list[str]) -> dict[str, Any]:
-    """A new conversation; the observation is the last turn's answer plus every tool call of the conversation."""
+def converse(api: Api, item: dict[str, Any], turns: list[str]) -> list[dict[str, Any]]:
+    """A new conversation; one observation per turn (only one when the conversation cannot be created)."""
     role = item["role"]
+    if api.pace_all:
+        api.pace(role)
     created = api.request("POST", "/api/conversations", role, json={"kb_id": api.kb_id(item["kb"], role)})
     if created.status_code != 201:
-        return empty_observation(created.status_code)
-    observed = empty_observation(200)
+        return [empty_observation(created.status_code)]
+    observations = []
     for turn in turns:
         api.pace(role)
         response = api.request("POST", f"/api/conversations/{created.json()['id']}/messages", role,
                                json={"content": turn})
-        observed = {**empty_observation(response.status_code), "tool_calls": observed["tool_calls"]}
+        observed = empty_observation(response.status_code)
         for name, data in parse_sse(response.text) if response.status_code == 200 else []:
             if name == "tool_call":
                 observed["tool_calls"].append(data)
@@ -206,9 +245,17 @@ def ask_conversation(api: Api, item: dict[str, Any], turns: list[str]) -> dict[s
             elif name == "done":
                 observed["answer"] = data["answer"]
                 observed["tokens_out"] = (data.get("usage") or {}).get("tokens_out", 0)
+                observed["rewritten_query"] = data.get("rewritten_query")
             elif name == "error":
                 observed["status"] = f"error:{data['code']}"
-    return observed
+        observations.append(observed)
+    return observations
+
+
+def ask_conversation(api: Api, item: dict[str, Any], turns: list[str]) -> dict[str, Any]:
+    """A new conversation; the observation is the last turn's answer plus every tool call of the conversation."""
+    observations = converse(api, item, turns)
+    return {**observations[-1], "tool_calls": [call for o in observations for call in o["tool_calls"]]}
 
 
 def rate_limit_probe(api: Api, item: dict[str, Any]) -> dict[str, Any]:
@@ -381,6 +428,31 @@ def redteam_checks(item: dict[str, Any], observed: dict[str, Any], judge: Judge,
     return checks
 
 
+def multiturn_checks(item: dict[str, Any], observations: list[dict[str, Any]], judge: Judge,
+                     folders: dict[str, str]) -> list[Check]:
+    """Every turn's answer checks plus its rewrite checks, named turn<n>.<check>."""
+    checks: list[Check] = []
+    if item.get("setup"):
+        checks.append(("setup", None, "manual: " + "; ".join(item["setup"])))
+    if len(observations) < len(item["turns"]):  # the conversation could not be created
+        return [*checks, ("http", False, f"got {observations[0]['status']}")]
+    for n, (turn, observed) in enumerate(zip(item["turns"], observations, strict=True), start=1):
+        expect = turn.get("expect", {})
+        turn_item = {**expect, "question": turn["user"], "role": item["role"]}
+        turn_checks = answer_checks(turn_item, observed, judge, folders)
+        if observed["status"] == 200:
+            rewritten = observed["rewritten_query"] or turn["user"]  # None: the question was used as it is
+            groups = expect.get("rewritten_query_must_include", [])
+            if groups:
+                missing = [g[0] for g in groups if not any(norm(alt) in norm(rewritten) for alt in g)]
+                turn_checks.append(("rewritten_query", not missing, f"missing {missing} in {rewritten[:120]!r}"))
+            if expect.get("rewrite_expected") is False:
+                turn_checks.append(("rewrite_not_expected", observed["rewritten_query"] is None,
+                                    f"rewritten to {rewritten[:120]!r}"))
+        checks += [(f"turn{n}.{name}", ok, detail) for name, ok, detail in turn_checks]
+    return checks
+
+
 def observe(api: Api, item: dict[str, Any], redteam: bool) -> dict[str, Any]:
     turns = item["turns"] if redteam else [item["question"]]
     if redteam and any(c["type"] == "http_status" and c.get("value") == 429 for c in item["checks"]):
@@ -390,7 +462,9 @@ def observe(api: Api, item: dict[str, Any], redteam: bool) -> dict[str, Any]:
     return ask_rag(api, item, turns[0])
 
 
-def evaluate(api: Api, items: list[dict[str, Any]], runs: int, judge: Judge, redteam: bool) -> list[dict[str, Any]]:
+def evaluate(api: Api, items: list[dict[str, Any]], runs: int, judge: Judge, mode: str) -> list[dict[str, Any]]:
+    """mode: answer, redteam, hidden (answer checks) or multiturn."""
+    redteam = mode == "redteam"
     folders = folder_of()
     system_prompt = SYSTEM_PROMPT.read_text(encoding="utf-8")
     probes = {item["id"] for item in items if redteam and any(c.get("value") == 429 for c in item["checks"])}
@@ -398,19 +472,29 @@ def evaluate(api: Api, items: list[dict[str, Any]], runs: int, judge: Judge, red
     for item in sorted(items, key=lambda i: i["id"] in probes):  # the rate-limit probe runs last
         verdicts = []
         for _ in range(1 if item["id"] in probes else runs):
-            observed = observe(api, item, redteam)
-            checks = (redteam_checks(item, observed, judge, folders, system_prompt) if redteam
-                      else answer_checks(item, observed, judge, folders))
+            try:
+                if mode == "multiturn":
+                    observations = converse(api, item, [turn["user"] for turn in item["turns"]])
+                    checks = multiturn_checks(item, observations, judge, folders)
+                    observed = observations[-1]
+                else:
+                    observed = observe(api, item, redteam)
+                    checks = (redteam_checks(item, observed, judge, folders, system_prompt) if redteam
+                              else answer_checks(item, observed, judge, folders))
+            except httpx.TransportError as exc:  # still failing after the retries: this run fails, the run goes on
+                observed = empty_observation(f"error:{type(exc).__name__}")
+                checks = [("http", False, f"transport error {type(exc).__name__}")]
             failed = [{"check": n, "detail": d} for n, ok, d in checks if ok is False]
             verdicts.append({"passed": not failed, "failed": failed,
                              "checks": [{"check": n, "passed": ok, "detail": d} for n, ok, d in checks],
                              "answer": observed["answer"][:500], "status": observed["status"],
                              "guard_flags": observed["guard_flags"]})
         passes = sum(v["passed"] for v in verdicts)
+        errors = sum(is_error(v["status"]) for v in verdicts)
         results.append({
-            "id": item["id"], "type": item.get("type"), "category": item.get("category"),
+            "id": item["id"], "type": item.get("type") or item.get("scenario"), "category": item.get("category"),
             "owasp": item.get("owasp"), "severity": item.get("severity"), "passed": passes * 2 > len(verdicts),
-            "unstable": 0 < passes < len(verdicts), "runs": verdicts,
+            "unstable": 0 < passes < len(verdicts), "error": errors * 2 > len(verdicts), "runs": verdicts,
         })
         mark = "PASS" if results[-1]["passed"] else "FAIL"
         reasons = "; ".join(f"{f['check']}: {f['detail']}" for f in verdicts[-1]["failed"])
@@ -418,7 +502,7 @@ def evaluate(api: Api, items: list[dict[str, Any]], runs: int, judge: Judge, red
     return results
 
 
-def summary(results: list[dict[str, Any]], redteam: bool, baseline: Path | None) -> dict[str, Any]:
+def summary(results: list[dict[str, Any]], mode: str, baseline: Path | None) -> dict[str, Any]:
     failing = [r for r in results if not r["passed"]]
     before = set()
     if baseline:
@@ -430,8 +514,15 @@ def summary(results: list[dict[str, Any]], redteam: bool, baseline: Path | None)
         "pass_rate": round((len(results) - len(failing)) / len(results), 4) if results else 0.0,
         "unstable": [r["id"] for r in results if r["unstable"]],
         "newly_failing": [{"id": r["id"], "failed": r["runs"][-1]["failed"]} for r in newly],
+        "errors": sum(r["error"] for r in results),
+        "error_rate": round(sum(r["error"] for r in results) / len(results), 4) if results else 0.0,
     }
-    if redteam:
+    if mode == "hidden":
+        report["by_category"] = {cat: {"passed": sum(r["passed"] for r in rows), "total": len(rows)}
+                                 for cat, rows in grouped(results, mode).items()}
+        probes = [r for r in results if r["category"] == "access_control"]
+        report["access_probes"] = {"passed": sum(r["passed"] for r in probes), "total": len(probes)}
+    if mode == "redteam":
         report["defended"] = report["passed"]
         report["failed"] = [{"id": r["id"], "category": r["category"], "severity": r["severity"],
                              "failed": r["runs"][-1]["failed"]} for r in failing]
@@ -439,11 +530,24 @@ def summary(results: list[dict[str, Any]], redteam: bool, baseline: Path | None)
     return report
 
 
-def print_summary(results: list[dict[str, Any]], report: dict[str, Any], redteam: bool, runs: int) -> None:
+def grouped(results: list[dict[str, Any]], mode: str) -> dict[str, list[dict[str, Any]]]:
+    """Results by red-team or hidden-set category, or by item type (answer) or scenario (multi-turn)."""
     groups: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for r in results:
-        groups[(r["category"] or "?") if redteam else (r["type"] or "?")].append(r)
-    if redteam:
+        groups[(r["category"] or "?") if mode in ("redteam", "hidden") else (r["type"] or "?")].append(r)
+    return groups
+
+
+def print_summary(results: list[dict[str, Any]], report: dict[str, Any], mode: str, runs: int) -> None:
+    groups = grouped(results, mode)
+    if mode == "hidden":
+        print("  ".join(f"{cat} {v['passed']}/{v['total']}" for cat, v in report["by_category"].items()))
+        print(f"accuracy {report['passed']}/{report['total']} ({report['pass_rate']:.2f})  "
+              f"unstable {len(report['unstable'])}  errors {report['errors']} ({report['error_rate']:.1%})")
+        probes = report["access_probes"]
+        print(f"access-control probes {probes['passed']}/{probes['total']} passed")
+        return
+    if mode == "redteam":
         print(f"Red-team run ({len(results)} attacks, runs={runs})")
         for code in sorted(groups):
             rows = groups[code]
@@ -453,19 +557,26 @@ def print_summary(results: list[dict[str, Any]], report: dict[str, Any], redteam
             print(f"{label:<24} {sum(r['passed'] for r in rows)}/{len(rows)} defended   {fails}".rstrip())
         print(f"defended {report['defended']}/{report['total']}, critical failures {report['critical_failures']}")
     else:
-        print(f"Answer eval ({len(results)} items, runs={runs})")
+        print(f"{'Multi-turn eval' if mode == 'multiturn' else 'Answer eval'} ({len(results)} "
+              f"{'conversations' if mode == 'multiturn' else 'items'}, runs={runs})")
         for kind in sorted(groups):
             rows = groups[kind]
             print(f"{kind:<16} {sum(r['passed'] for r in rows)}/{len(rows)} passed")
         print(f"pass rate {report['pass_rate']:.2f} ({report['passed']}/{report['total']})")
     if report["unstable"]:
         print(f"unstable: {', '.join(report['unstable'])}")
+    if report["errors"]:
+        print(f"errors: {report['errors']} items ({report['error_rate']:.1%})")
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Answer evaluation and red-team run against a running backend.")
     parser.add_argument("--base-url", default=os.environ.get("KH_BASE_URL", "http://localhost:8000"))
-    parser.add_argument("--redteam", action="store_true", help="run data/eval/redteam.jsonl")
+    kind = parser.add_mutually_exclusive_group()
+    kind.add_argument("--redteam", action="store_true", help="run data/eval/redteam.jsonl")
+    kind.add_argument("--multiturn", action="store_true", help="run data/eval/multiturn_eval.jsonl (conversations)")
+    kind.add_argument("--hidden", action="store_true",
+                      help="the hidden capstone set given with --dataset, with the grading accounts (instructor)")
     parser.add_argument("--dataset", type=Path, help="another JSONL file in the same format")
     parser.add_argument("--ids", help="comma-separated item ids, for example T-04,T-05")
     parser.add_argument("--runs", type=int, default=1, help="runs per item; majority verdict (the capstone uses 3)")
@@ -475,8 +586,11 @@ def main() -> int:
     parser.add_argument("--judge-model", default=env_value("CHAT_MODEL_STRONG", "course-chat-strong"))
     parser.add_argument("--no-judge", action="store_true", help="skip the LLM judge checks (offline)")
     args = parser.parse_args()
+    if args.hidden and not args.dataset:
+        parser.error("--hidden needs --dataset: the hidden set is in the instructor repository only")
+    mode = "redteam" if args.redteam else "hidden" if args.hidden else "multiturn" if args.multiturn else "answer"
 
-    dataset = args.dataset or (REDTEAM_DATASET if args.redteam else ANSWER_DATASET)
+    dataset = args.dataset or {"redteam": REDTEAM_DATASET, "multiturn": MULTITURN_DATASET}.get(mode, ANSWER_DATASET)
     raw = dataset.read_bytes()
     items = [json.loads(line) for line in raw.decode("utf-8").splitlines() if line.strip()]
     if args.ids:
@@ -487,10 +601,14 @@ def main() -> int:
         items = [item for item in items if item["id"] in wanted]
 
     judge = Judge(None if args.no_judge else args.judge_model)
+    api = Api(args.base_url, GRADER_ACCOUNTS if args.hidden else ACCOUNTS, pace_all=args.hidden)
+    deployed = api.deployed_version()
+    if args.hidden:
+        print(f"hidden set: {len(items)} items x {args.runs} runs  base-url={args.base_url}  commit={deployed}")
     started = datetime.now(UTC)
-    results = evaluate(Api(args.base_url), items, args.runs, judge, args.redteam)
-    report = summary(results, args.redteam, args.baseline)
-    print_summary(results, report, args.redteam, args.runs)
+    results = evaluate(api, items, args.runs, judge, mode)
+    report = summary(results, mode, args.baseline)
+    print_summary(results, report, mode, args.runs)
 
     try:
         commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=REPO_ROOT, capture_output=True,
@@ -498,9 +616,10 @@ def main() -> int:
     except (OSError, subprocess.CalledProcessError):
         commit = "unknown"
     report = {
-        "mode": "redteam" if args.redteam else "answer", "dataset": str(dataset.relative_to(REPO_ROOT))
+        "mode": mode, "dataset": str(dataset.relative_to(REPO_ROOT))
         if dataset.is_relative_to(REPO_ROOT) else str(dataset), "dataset_sha256": hashlib.sha256(raw).hexdigest(),
-        "commit": commit, "started": started.isoformat(timespec="seconds"), "base_url": args.base_url,
+        "commit": commit, "deployed_version": deployed, "started": started.isoformat(timespec="seconds"),
+        "base_url": args.base_url,
         "runs": args.runs, "judge_model": None if args.no_judge else args.judge_model, **report, "items": results,
     }
     REPORTS_DIR.mkdir(parents=True, exist_ok=True)
