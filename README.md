@@ -144,6 +144,56 @@ Over HTTP the retrieval runner asks `POST /api/search` as each item's role and u
 instructor's hidden set (`--dataset`, grading accounts). Run the red-team set last: its rate-limit probe blocks that
 account's chat for one minute.
 
+### Deployment
+
+| Item | Value |
+|---|---|
+| URL | `https://teamNN.<course-domain>` (a pair's own server; the reference runs on the instructor's demonstration server) |
+| Deployed commit | `f8bc553` (readiness `version`; the reference was checked on a local production stack, `docs/readiness-review.md`) |
+| Restart, release, rollback, restore | `deploy/RUNBOOK.md` sections 2 to 5; restore records in `deploy/restore.md` |
+| Acceptance self-check | `docs/ACCEPTANCE.md` |
+| Retrieval decision | `docs/adr/0001-retrieval-config.md` |
+| Evaluation reports | `eval/reports/capstone/` (`eval/reports/` itself is ignored by git) |
+| Presentation | `docs/presentation.md` |
+
+Test accounts by role. Passwords are not listed here: keep them in a password manager, and replace the seed
+passwords on a server with `python -m app.cli set-password <email>`.
+
+| Account | Role | Department | Used for |
+|---|---|---|---|
+| `admin@meridian.example` | admin | Administration | Admin page, usage, IT-Restricted, `POST /api/kbs` |
+| `editor@meridian.example` | editor | Operations | Uploads, document lifecycle, stock and order tools |
+| `employee@meridian.example` | employee | Sales | Access-control and tool-denial checks |
+| `employee2@meridian.example` | employee | HR | Second user for conversation isolation |
+| `it.employee@meridian.example` | employee | IT | Positive check on IT-Restricted |
+
+Capstone additions on top of Lab 11:
+
+- `POST /api/kbs` (admin only): creates the scratch knowledge base of the acceptance tests. 409 when the name is
+  taken. Switch off: remove the route in `app/api/kbs.py`.
+- Document versioning: uploading a changed file with the same name in the same knowledge base creates the next
+  version (`version`, `supersedes_id`). Search and answers use the newest indexed version, so the old one keeps
+  answering while the new one is processing or has failed; the admin page labels the old one "superseded".
+  Tests: `backend/tests/test_versioning.py`.
+
+### AI use
+
+Fill this in for your fork (Document 7, Section 14.4): the tools you used, two or three notable corrections with
+links to your log entries, and the parts below marked by who produced them in your repository. The labs define
+these parts as provided (P), hand-written (S) or written with the AI agent from a lab prompt and reviewed (A):
+
+| Component | Lab marking | Where |
+|---|---|---|
+| Login, JWT, password hashing | P | `app/services/security/auth.py` |
+| `rbac.allowed_kb_ids` and the permission filter in the retrieval SQL | S | `app/services/security/rbac.py`, `app/services/retrieval/` |
+| Search API modes | A (Lab 04 F2, Lab 06 F.1) | `app/api/search.py` |
+| Tool schemas and argument models | S | `app/services/tools/inventory.py`, `shipping.py` |
+| Tool SQL, shipping client with retries | A (Lab 08 F1, F2) | the same files |
+| Chunker phase 1, ingestion pipeline | P | `app/services/ingestion/` |
+| Restore test script | A (Lab 11 F1) | `deploy/restore_test.sh` |
+
+Agent prompts used in the labs are kept in `labs/prompts/`.
+
 ## Branches
 
 | Branch | Meaning |
