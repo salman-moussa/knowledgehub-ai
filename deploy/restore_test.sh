@@ -4,7 +4,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 DC=(docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env)
 BACKUP_DIR="${BACKUP_DIR:-$HOME/backups}"
-DUMP="${1:-$(ls -1t "$BACKUP_DIR"/knowledgehub-*.dump | head -n 1)}"
+dumps=("$BACKUP_DIR"/knowledgehub-*.dump)   # names hold a UTC timestamp, so the last one is the newest
+DUMP="${1:-${dumps[-1]}}"
+[ -f "$DUMP" ] || { echo "no dump found: $DUMP" >&2; exit 1; }
 SCRATCH=kh_restore_test
 
 echo "restoring $DUMP into $SCRATCH"
