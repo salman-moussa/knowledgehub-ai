@@ -124,6 +124,26 @@ Backups: `deploy/backup.sh` (nightly by cron) and `deploy/restore_test.sh` (reco
 Seeded test passwords are public: replace them on a server with `python -m app.cli set-password <email>`.
 The chat rate limit is kept in memory, so the backend runs one process.
 
+## Capstone (Session 12)
+
+The graded state is your tag `capstone-final`, deployed and named in this README (readiness `version`). Lab 12 is in
+`labs/lab-12.md`. Fill in before the freeze: `docs/ACCEPTANCE.md` (your run of all 35 acceptance tests),
+`docs/presentation.md` (the 5-minute outline), and after the session the postmortem in your `ENGINEERING_LOG.md`.
+
+The eval runners also run against a deployment over HTTPS (from `backend/`, with the `KH_PW_*` variables set):
+
+```bash
+uv run python ../eval/run_retrieval_eval.py --base-url "https://teamNN.<course-domain>" --mode hybrid --top-k 10
+uv run python ../eval/run_answer_eval.py --base-url "https://teamNN.<course-domain>" --runs 3
+uv run python ../eval/run_answer_eval.py --multiturn --base-url "https://teamNN.<course-domain>" --runs 3
+uv run python ../eval/run_answer_eval.py --redteam --base-url "https://teamNN.<course-domain>" --runs 3
+```
+
+Over HTTP the retrieval runner asks `POST /api/search` as each item's role and uses all 60 items unless you pass
+`--split`; without `--base-url` it works in-process as in Session 6 (`--config` required). `--hidden` is for the
+instructor's hidden set (`--dataset`, grading accounts). Run the red-team set last: its rate-limit probe blocks that
+account's chat for one minute.
+
 ## Branches
 
 | Branch | Meaning |
