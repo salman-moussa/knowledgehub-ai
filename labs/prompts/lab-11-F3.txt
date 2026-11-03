@@ -1,0 +1,52 @@
+ENGINEERING OBJECTIVE
+Create deploy/release.sh, which releases the current Git commit to production and rolls
+back automatically if the post-release checks fail.
+
+PROJECT CONTEXT
+- Read AGENTS.md first. Production uses deploy/docker-compose.prod.yml with
+  --env-file deploy/.env. Images are tagged knowledgehub-backend:<APP_VERSION> and
+  knowledgehub-web:<APP_VERSION>. APP_VERSION is the short Git commit and is stored in
+  deploy/.env as the line APP_VERSION=<tag>. Releases are recorded in ~/releases.log as
+  "<UTC time> <tag> <subject>".
+- Migrations run with: docker compose ... run --rm backend alembic upgrade head
+- The readiness endpoint is GET https://$SITE_DOMAIN/api/health/ready and returns JSON with
+  "status":"ready" and "version":"<tag>".
+
+CONSTRAINTS
+- Bash only. Do not print deploy/.env. Read only the SITE_DOMAIN and APP_VERSION lines
+  from it with grep/sed.
+- The script must refuse to run if the working tree has uncommitted changes.
+- Never run docker compose down, never remove volumes, never prune images.
+
+REQUIRED IMPLEMENTATION
+1. Record the current APP_VERSION as PREVIOUS.
+2. Build images for the new tag. Take a backup with deploy/backup.sh.
+3. Run migrations. If they fail, stop without changing APP_VERSION.
+4. Set APP_VERSION to the new tag, run up -d --no-build backend web.
+5. Poll readiness for up to 90 seconds until status is ready AND version equals the new tag.
+6. If polling fails: set APP_VERSION back to PREVIOUS, run up -d --no-build backend web,
+   print "ROLLED BACK to PREVIOUS", exit 1.
+7. On success, append to ~/releases.log and print the tag.
+
+SECURITY REQUIREMENTS
+- No secrets in output. Use curl with --fail and a timeout. Do not disable TLS verification.
+
+ACCEPTANCE CRITERIA
+- A normal release updates the version shown by readiness and appends one log line.
+- A release of a commit whose backend fails at start-up rolls back automatically, and
+  readiness shows PREVIOUS within 2 minutes.
+- shellcheck reports no warnings.
+
+TESTS
+- Describe how to test the rollback path safely: a throwaway commit that makes the app
+  exit at start-up (for example a settings field that is required but missing), released,
+  observed rolling back, then reverted with git revert.
+
+FILES EXPECTED TO CHANGE
+- deploy/release.sh (new)
+- deploy/RUNBOOK.md (add a "Release with release.sh" section)
+
+PROCESS
+First explain your plan and list the files you will change. Wait for my approval before
+editing. Do not delete or rewrite unrelated code without asking. After implementing, run
+the tests and show results.

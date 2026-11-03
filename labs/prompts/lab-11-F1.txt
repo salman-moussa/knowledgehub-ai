@@ -1,0 +1,68 @@
+ENGINEERING OBJECTIVE
+Create two Bash scripts for the KnowledgeHub production server: deploy/backup.sh (nightly
+logical backup of the PostgreSQL database) and deploy/restore_test.sh (restore the newest
+backup into a scratch database and prove it is complete).
+
+PROJECT CONTEXT
+- Repository: knowledgehub-ai. Read AGENTS.md first and follow it.
+- Production runs with Docker Compose: deploy/docker-compose.prod.yml, services db
+  (pgvector/pgvector:pg17, database knowledgehub, user kh), backend and web.
+- Compose is always called as:
+  docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env
+  from the repository root. deploy/.env exists only on the server and contains secrets.
+- The server is Ubuntu LTS. The scripts run as the non-root user "deploy", interactively
+  and from cron (no TTY, minimal PATH).
+- Tables to verify after restore: users, knowledge_bases, documents, chunks,
+  conversations, messages, inventory.orders. chunks.embedding is a pgvector vector(768).
+
+CONSTRAINTS
+- Bash only, no new tools on the server. Use pg_dump and pg_restore INSIDE the db
+  container (docker compose exec -T db ...) so client and server versions match.
+- Must work under cron: use exec -T, absolute or script-relative paths, no aliases.
+- Do not read, print, source or copy deploy/.env. Do not put any password on a command line.
+- Do not modify docker-compose.prod.yml, the Caddyfile or any application code.
+
+REQUIRED IMPLEMENTATION
+backup.sh:
+- set -euo pipefail and umask 077 at the top; cd to the repository root relative to the script.
+- BACKUP_DIR (default $HOME/backups) and KEEP_DAYS (default 7) overridable by environment.
+- pg_dump --format=custom to a temporary ".partial" file, then validate it (a custom-format
+  dump starts with the bytes PGDMP), then mv to knowledgehub-<UTC timestamp>.dump.
+- On any failure: remove the partial file, print a clear message to stderr, exit non-zero.
+- Delete dumps older than KEEP_DAYS. Print one success line with the file path and size.
+restore_test.sh:
+- Optional argument: a dump file; default: the newest knowledgehub-*.dump in BACKUP_DIR.
+- Drop (if exists) and create a scratch database kh_restore_test, pg_restore with
+  --no-owner --exit-on-error, compare row counts table by table with the live database,
+  run one pgvector distance query on the restored chunks, drop the scratch database, and
+  exit 0 only if every check passed. Print a readable table.
+
+SECURITY REQUIREMENTS
+- Backup files must be readable only by the owner (mode 600) because they contain password
+  hashes and conversations.
+- No secrets in output, logs or the crontab line.
+- The scripts must never touch the live database except for read-only SELECT count(*).
+
+ACCEPTANCE CRITERIA
+- Running deploy/backup.sh twice creates two valid dumps with mode -rw-------.
+- Stopping the db container and running backup.sh exits non-zero and leaves no file
+  behind except earlier valid dumps.
+- deploy/restore_test.sh prints OK for every table and "restore test PASSED" on a fresh dump.
+- Passing a truncated dump to restore_test.sh fails with a non-zero exit code.
+- shellcheck reports no warnings on either script.
+
+TESTS
+- Provide the exact commands I should run on the server to check each acceptance criterion,
+  including the truncated-dump case (head -c 1000 good.dump > /tmp/broken.dump).
+- Run shellcheck locally if it is installed and show the result.
+
+FILES EXPECTED TO CHANGE
+- deploy/backup.sh (new or replaced)
+- deploy/restore_test.sh (new)
+- deploy/restore.md (add a "How to run the restore test" section)
+- .gitattributes (ensure *.sh text eol=lf, if not already present)
+
+PROCESS
+First explain your plan and list the files you will change. Wait for my approval before
+editing. Do not delete or rewrite unrelated code without asking. After implementing, run
+the tests and show results.

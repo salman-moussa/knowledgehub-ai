@@ -1,0 +1,54 @@
+ENGINEERING OBJECTIVE
+Improve scripts/smoke_test.py so that skipped checks count as failures, and add one new
+check: the knowledge-base list must not contain IT-Restricted for an employee, AND an
+employee search on a restricted KB id must be refused.
+
+PROJECT CONTEXT
+- Read AGENTS.md first. scripts/smoke_test.py uses only the Python standard library
+  (urllib, json, getpass). It runs from a laptop:
+  uv run python scripts/smoke_test.py https://teamNN.<course-domain>
+- Endpoints: GET /api/health, GET /api/health/ready, POST /api/auth/login (OAuth2 form
+  fields username and password), GET /api/kbs, POST /api/search, POST /api/chat/stream (SSE
+  with events token, citations, tool_call, done, error).
+- The employee account cannot see the IT-Restricted KB. A search with a KB id the user may
+  not access returns 403 or 404 in our API.
+
+CONSTRAINTS
+- Keep the script standard-library only. Keep the existing output format:
+  one "[PASS]" or "[FAIL]" line per check and a summary line.
+- Do not add command-line password arguments. Credentials only from SMOKE_EMAIL,
+  SMOKE_PASSWORD or interactive prompts (getpass).
+- The restricted KB id for the negative test comes from the environment variable
+  SMOKE_RESTRICTED_KB_ID; if it is not set, report the check as SKIP-FAIL, not PASS.
+
+REQUIRED IMPLEMENTATION
+- Track planned checks; any check not run because an earlier one failed is printed as
+  "[SKIP] name (blocked by: <earlier check>)" and counted as failed.
+- New check "restricted kb refused": POST /api/search with the restricted id as employee;
+  expect 403 or 404; any 200 is a failure that prints "ACCESS CONTROL FAILURE".
+- Summary line: "<passed> passed, <failed> failed, <skipped> skipped"; exit code 1 if
+  failed + skipped > 0.
+
+SECURITY REQUIREMENTS
+- Never print the token, the password or full response bodies of authenticated calls.
+- Use HTTPS only for every API call; the only plain-HTTP request is the redirect check.
+
+ACCEPTANCE CRITERIA
+- Against a healthy deployment: all checks pass, exit code 0.
+- With a wrong password: login fails, dependent checks print [SKIP], exit code 1.
+- With a deployment that leaks IT-Restricted search results: the new check fails.
+
+TESTS
+- Add scripts/test_smoke_logic.py with pytest tests that use monkeypatch to replace the
+  module's call() helper and urllib.request.urlopen, simulating: a healthy server, a
+  failed login, and a leaking search. Run them with
+  uv run --with pytest python -m pytest scripts/test_smoke_logic.py
+
+FILES EXPECTED TO CHANGE
+- scripts/smoke_test.py
+- scripts/test_smoke_logic.py (new)
+
+PROCESS
+First explain your plan and list the files you will change. Wait for my approval before
+editing. Do not delete or rewrite unrelated code without asking. After implementing, run
+the tests and show results.
