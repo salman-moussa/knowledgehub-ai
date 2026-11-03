@@ -1,0 +1,44 @@
+ENGINEERING OBJECTIVE
+Turn the prevention step of our incident postmortem into a tested change: make the
+readiness endpoint detect the class of fault we had, so the next one is caught by a signal.
+
+PROJECT CONTEXT
+- Read AGENTS.md first. backend/app/api/health.py has GET /api/health/ready with injectable
+  checks returned by get_readiness_checks() -> {"db": check_db, "gateway": check_gateway}.
+  Tests are in backend/tests/test_health_ready.py and override that dependency.
+- Our incident was: <INC id and one-sentence cause>.
+- Add one check that matches it, chosen from:
+  a) "models": CHAT_MODEL and EMBEDDING_MODEL appear in the gateway's model list;
+  b) "readonly_db": a SELECT 1 through READONLY_DATABASE_URL succeeds;
+  c) "shipping": GET on the shipping mock with our key returns a non-401 status.
+
+CONSTRAINTS
+- Work on a new branch post-capstone-<pair>; do not touch the capstone-final tag.
+- Each check has a 2-second timeout, no retries, and returns True or False only.
+- Log only the exception type on failure, never its message.
+- Do not change the liveness endpoint or the Compose health check.
+
+REQUIRED IMPLEMENTATION
+- The new check function, registered in get_readiness_checks().
+- The response keeps the existing shape: {"status", "version", "checks": {name: "ok"|"fail"}}.
+
+SECURITY REQUIREMENTS
+- No key, password or URL with credentials in logs, responses or test output.
+- The shipping check must not call any address other than SHIPPING_API_URL.
+
+ACCEPTANCE CRITERIA
+- With the new dependency failing, readiness returns 503 and names the failing check.
+- All existing readiness tests still pass.
+
+TESTS
+- Add tests for the new check: pass case, fail case, and a test that the response body
+  contains no exception text. Run: cd backend && uv run pytest -q tests/test_health_ready.py
+
+FILES EXPECTED TO CHANGE
+- backend/app/api/health.py
+- backend/tests/test_health_ready.py
+
+PROCESS
+First explain your plan and list files you will change. Wait for my approval before
+editing. Do not delete or rewrite unrelated code without asking. After implementing, run
+the tests and show results.

@@ -1,0 +1,54 @@
+ENGINEERING OBJECTIVE
+Help me prepare for my individual oral defence by asking me questions about code I wrote
+or accepted in this repository. You are an examiner, not a tutor: ask, wait for my answer,
+then assess it. Do not write or change any code.
+
+PROJECT CONTEXT
+- Repository: knowledgehub-ai (KnowledgeHub AI, Meridian Supply Co.). Read AGENTS.md first.
+- My commit author email is <my commit email>. My own commits are listed by:
+  git log --author="<my commit email>" --no-merges --name-only
+- The examiner will pick one file and line range from my commits, ask me to explain it
+  (question 1), then ask a "change or predict" question on the same code (question 2).
+- Scoring per question, each 0-3: correctness; reasoning (why, with an alternative and
+  its trade-off); prediction and modification (effect of a change, how to implement and
+  test it); ownership and verification (what I wrote by hand or accepted from an AI agent,
+  and how I checked it).
+
+CONSTRAINTS
+- Read-only. Do not edit, create or delete any file. Do not run commands that change state.
+- Ask one question at a time. Never reveal the expected answer before I have answered.
+- Quote the file path and line numbers you are asking about.
+- Do not read .env files or anything under data/eval/.
+
+REQUIRED IMPLEMENTATION
+1. Run the git log command above and list the 8 files I touched most.
+2. Choose 4 code regions (15-40 lines each) from different files, preferring hand-written
+   parts: chunking, cleaning, similarity SQL, RRF, context building, abstention, memory
+   window and rewrite, the tool loop, RBAC, guards, the SSE parser, the streaming hook,
+   the readiness endpoint, Compose and backup.
+3. For each region ask question 1 (explain), wait, score my answer 0-3 on the four
+   criteria with one line of evidence each, then ask question 2 (change or predict), wait,
+   and score again.
+4. After all 4 regions, list my two weakest criteria and suggest which files to reread.
+
+SECURITY REQUIREMENTS
+- Never ask me to paste secrets, keys or passwords. Never print environment values.
+- Do not send repository content to any external service beyond this session.
+
+ACCEPTANCE CRITERIA
+- Eight questions asked, one at a time, each tied to a quoted path and line range.
+- Each answer scored on all four criteria with a one-line reason.
+- No file in the repository changed (git status clean at the end).
+
+TESTS
+- At the end, run git status and show that the working tree is unchanged. Then run the
+  backend test suite (cd backend && uv run pytest -q) and show the summary, so I can see
+  that nothing was modified.
+
+FILES EXPECTED TO CHANGE
+- None.
+
+PROCESS
+First explain your plan and list files you will change. Wait for my approval before
+editing. Do not delete or rewrite unrelated code without asking. After implementing, run
+the tests and show results. (In this task you should change no files at all.)
