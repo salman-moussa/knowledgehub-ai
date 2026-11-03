@@ -253,6 +253,24 @@ class UserOut(BaseModel):
     department: str | None
 
 
+class KnowledgeBaseCreate(BaseModel):
+    """POST /api/kbs (admin): the capstone's scratch knowledge base for the acceptance tests (Document 7, 3.2)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str = Field(min_length=1, max_length=80)
+    description: str | None = Field(default=None, max_length=500)
+    allowed_roles: list[Literal["admin", "editor", "employee"]] = []
+    allowed_departments: list[str] = Field(default=[], max_length=20)
+
+    @field_validator("name")
+    @classmethod
+    def name_not_blank(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("name must not be blank")
+        return value.strip()
+
+
 class KnowledgeBaseOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

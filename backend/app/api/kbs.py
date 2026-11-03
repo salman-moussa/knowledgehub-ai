@@ -1,17 +1,22 @@
-"""Knowledge bases (Session 9): the list a user may choose from, and the documents of one knowledge base."""
+"""Knowledge bases (Session 9): the list a user may choose from, and the documents of one knowledge base.
 
+Capstone: admins create a knowledge base with POST /api/kbs (the acceptance tests' scratch KB, Document 7, 3.2).
+"""
+
+import logging
 from uuid import UUID
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db import get_db
 from app.models import Document, KnowledgeBase, User
-from app.schemas import DocumentOut, KnowledgeBaseOut
+from app.schemas import DocumentOut, KnowledgeBaseCreate, KnowledgeBaseOut
 from app.services.security import rbac
 from app.services.security.auth import get_current_user
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/kbs", tags=["knowledge bases"])
 
 
@@ -19,6 +24,21 @@ router = APIRouter(prefix="/kbs", tags=["knowledge bases"])
 def list_kbs(db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> list[KnowledgeBase]:
     allowed = rbac.allowed_kb_ids(user, db)
     return list(db.scalars(select(KnowledgeBase).where(KnowledgeBase.id.in_(allowed)).order_by(KnowledgeBase.name)))
+
+
+@router.post("", response_model=KnowledgeBaseOut, status_code=201)
+def create_kb(
+    body: KnowledgeBaseCreate, db: Session = Depends(get_db), admin: User = Depends(rbac.require_role("admin"))
+) -> KnowledgeBase:
+    """Admin only. 409 kb_exists when the name is taken (names are unique)."""
+    if db.scalar(select(KnowledgeBase.id).where(KnowledgeBase.name == body.name)) is not None:
+        raise HTTPException(409, detail={"code": "kb_exists", "message": "A knowledge base with this name exists."})
+    kb = KnowledgeBase(**body.model_dump())
+    db.add(kb)
+    db.commit()
+    db.refresh(kb)
+    logger.info("kb_created", extra={"kb_id": str(kb.id), "user_id": str(admin.id)})
+    return kb
 
 
 @router.get("/{kb_id}/documents", response_model=list[DocumentOut])
