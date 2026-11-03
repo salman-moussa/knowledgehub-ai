@@ -1,0 +1,83 @@
+# Production stack (Session 11). Always run it from the repository root with the server's deploy/.env:
+#   docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env <command>
+name: knowledgehub
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: knowledgehub
+      POSTGRES_USER: kh
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in deploy/.env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ../data/seed:/seed:ro
+    # TODO(lab-11): healthcheck with pg_isready for user kh and database knowledgehub.
+    #   Use $${POSTGRES_USER} and $${POSTGRES_DB} so the container's shell expands them.
+    #   interval 5s, timeout 3s, retries 12, start_period 10s
+    networks: [appnet]
+    logging: *default-logging
+
+  backend:
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    image: knowledgehub-backend:${APP_VERSION:-dev}
+    restart: unless-stopped
+    # TODO(lab-11): read deploy/.env with env_file, and force APP_ENV to production
+    volumes:
+      - ../data:/srv/data:ro
+      - uploads:/app/uploads
+    # TODO(lab-11): start only when db is healthy (long depends_on form)
+    # TODO(lab-11): healthcheck that calls the LIVENESS endpoint http://127.0.0.1:8000/api/health
+    #   with python -c and urllib.request (no curl in the slim image)
+    networks: [appnet]
+    logging: *default-logging
+
+  shipping-api:
+    build: ../mock-services/shipping-api
+    image: knowledgehub-shipping:${APP_VERSION:-dev}
+    restart: unless-stopped
+    env_file: shipping.env
+    volumes:
+      - ../data/seed/shipments.json:/data/shipments.json:ro   # the mock's synthetic shipments (not in the image)
+    networks: [appnet]
+    logging: *default-logging
+
+  web:
+    build:
+      context: ..
+      dockerfile: frontend/Dockerfile
+      args:
+        VITE_API_BASE_URL: https://${SITE_DOMAIN}   # Vite fixes the API base URL at build time
+    image: knowledgehub-web:${APP_VERSION:-dev}
+    restart: unless-stopped
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:?SITE_DOMAIN must be set in deploy/.env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    # TODO(lab-11): start only when backend is healthy
+    networks: [appnet]
+    logging: *default-logging
+
+networks:
+  appnet: {}
+
+volumes:
+  pgdata: {}
+  uploads: {}
+  caddy_data: {}
+  caddy_config: {}
