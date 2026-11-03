@@ -104,6 +104,7 @@ describe("AdminPage", () => {
     await screen.findByText("No documents yet.");
 
     const input = container.querySelector<HTMLInputElement>('input[type="file"]');
+    await waitFor(() => expect(input!.disabled).toBe(false)); // the upload is ignored until a knowledge base is selected
     const file = new File(["%PDF-1.7"], "manual.pdf", { type: "application/pdf" });
     fireEvent.change(input!, { target: { files: [file] } });
 
