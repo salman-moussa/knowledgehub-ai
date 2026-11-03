@@ -7,4 +7,26 @@ scratch database again. It never changes the live database `knowledgehub`.
 Paste the output of every restore test below, under a heading with the date and time (UTC), the dump file name
 and the scratch database name. Paste the script output only, never anything from `deploy/.env`.
 
-<!-- TODO(lab-11): Task 10. Add "## Restore test <UTC date and time>" with the dump name and the output. -->
+## How to run the restore test
+
+On the server, from the repository root:
+
+```bash
+deploy/backup.sh                     # a fresh dump in ~/backups (BACKUP_DIR), mode 600
+deploy/restore_test.sh               # the newest knowledgehub-*.dump; or pass a dump file as the argument
+echo $?                              # 0 only when every table says OK and the vector query works
+```
+
+Checks of the scripts themselves (acceptance criteria of Prompt 1):
+
+```bash
+ls -l ~/backups                                              # every dump -rw-------
+dcp stop db; deploy/backup.sh; echo $?; dcp start db         # non-zero, and no new file in ~/backups
+head -c 1000 "$(ls -1t ~/backups/knowledgehub-*.dump | head -n 1)" > /tmp/broken.dump
+deploy/restore_test.sh /tmp/broken.dump; echo $?             # pg_restore fails, non-zero exit
+rm /tmp/broken.dump
+shellcheck deploy/backup.sh deploy/restore_test.sh           # no warnings
+```
+
+A `DIFF` only on `conversations` or `messages` means someone chatted after the dump: run `deploy/backup.sh`
+again and the restore test straight after it. `documents`, `chunks` and `inventory.orders` must always match.

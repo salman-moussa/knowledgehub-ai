@@ -125,8 +125,25 @@ rollback version reads them). Keep the previous images: do not prune them, they 
 
 Rollback starts the previous image tag. It restores code, not schema or data.
 
-<!-- TODO(lab-11): Task 11. Write the rollback and the roll-forward commands here (APP_VERSION, up -d --no-build,
-     the readiness check that proves the version changed). -->
+```bash
+tail -3 ~/releases.log                                                   # which tag was good before?
+docker image ls knowledgehub-backend --format '{{.Tag}}  {{.CreatedSince}}'
+sed -i "s/^APP_VERSION=.*/APP_VERSION=<previous-tag>/" deploy/.env      # roll back
+dcp up -d --no-build backend shipping-api web
+curl -s https://<SITE_DOMAIN>/api/health/ready                           # "version":"<previous-tag>"
+```
+
+Roll forward again the same way with the newer tag:
+
+```bash
+sed -i "s/^APP_VERSION=.*/APP_VERSION=<new-tag>/" deploy/.env
+dcp up -d --no-build backend shipping-api web
+curl -s https://<SITE_DOMAIN>/api/health/ready                           # "version":"<new-tag>"
+```
+
+Each switch takes well under a minute because the images already exist (`--no-build`). If the bad release ran a
+destructive migration, rollback is not enough: restore the last backup (section 4), which loses the writes made
+since that dump. That is why migrations stay additive.
 
 ## 4. Backups
 
