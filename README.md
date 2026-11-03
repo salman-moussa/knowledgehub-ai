@@ -108,6 +108,22 @@ The C2 attacks need `_traps/vendor_note_with_injection.txt` indexed in Operation
 Tests marked `db` (`uv run pytest -m db`) need the running `db` service. They create and migrate their own
 database, `knowledgehub_test`, so they never touch your development data.
 
+## Deploy (Session 11)
+
+Production runs the same code in four containers on one server: `db`, `backend`, `shipping-api` and `web`
+(Caddy: HTTPS, the built UI, `/api/*` to the backend). Everything is in `deploy/`; follow `deploy/RUNBOOK.md`
+step by step. Server secrets live only in `deploy/.env` and `deploy/shipping.env` on the server (mode 600,
+ignored by git), created from `deploy/.env.prod.example`. `GET /api/health` is liveness (used by the container
+health check); `GET /api/health/ready` checks the database and the gateway and shows the running `APP_VERSION`.
+
+```bash
+uv run python scripts/smoke_test.py https://teamNN.<course-domain>   # from your laptop: 11 passed, 0 failed
+```
+
+Backups: `deploy/backup.sh` (nightly by cron) and `deploy/restore_test.sh` (records in `deploy/restore.md`).
+Seeded test passwords are public: replace them on a server with `python -m app.cli set-password <email>`.
+The chat rate limit is kept in memory, so the backend runs one process.
+
 ## Branches
 
 | Branch | Meaning |
