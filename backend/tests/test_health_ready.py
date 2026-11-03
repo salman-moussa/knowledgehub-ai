@@ -73,3 +73,18 @@ def test_ready_hides_error_details(monkeypatch: pytest.MonkeyPatch, caplog: pyte
     assert FAKE_SECRET not in response.text and "refused" not in response.text
     assert FAKE_SECRET not in caplog.text
     assert "RuntimeError" in caplog.text  # the exception type is logged, its message is not
+
+
+def test_ready_reports_version(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Student test (Lab 11, section 8): fails if the endpoint ignores APP_VERSION."""
+    monkeypatch.setenv("APP_VERSION", "abc1234")
+    app.dependency_overrides[get_readiness_checks] = lambda: {
+        "db": lambda: True,
+        "gateway": lambda: True,
+    }
+    try:
+        response = TestClient(app).get("/api/health/ready")
+        assert response.status_code == 200
+        assert response.json()["version"] == "abc1234"
+    finally:
+        app.dependency_overrides.clear()
