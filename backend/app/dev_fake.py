@@ -4,7 +4,8 @@ Run from backend/:  uv run uvicorn app.dev_fake:app --port 8000
 Development backup only. It never calls the gateway and is never used in production or tests.
 
 It also answers POST /v1/embeddings like an OpenAI-compatible gateway, with hashed (not learned) vectors.
-Set LLM_BASE_URL=http://localhost:8001/v1 and run a second copy on port 8001 to embed and search offline.
+Set LLM_BASE_URL=http://localhost:8001/v1 and run a second copy on port 8001 to embed and search offline;
+GET /v1/models on that copy makes the readiness check (Session 11) report the gateway as ok.
 These vectors match the synthetic data/cache/embeddings_768.parquet; they do not match course-embed.
 """
 
@@ -196,3 +197,9 @@ def fake_embeddings(req: _EmbeddingsRequest) -> dict[str, object]:
         ],
         "usage": {"prompt_tokens": 0, "total_tokens": 0},
     }
+
+
+@app.get("/v1/models", include_in_schema=False)
+def fake_models() -> dict[str, object]:
+    """Lets the readiness check (Session 11, GET /api/health/ready) reach this offline gateway."""
+    return {"object": "list", "data": [{"id": HASH_MODEL, "object": "model", "created": 0, "owned_by": "dev-fake"}]}
